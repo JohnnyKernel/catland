@@ -1,14 +1,16 @@
 // Cat Shop: coins earned by learning become things for the child's cat. And the scratching game.
 import * as sound from './sound.js';
 import { ITEMS, thumbnails } from './pet.js';
+import { createGames } from './games.js';
 
 const COIN = '<i class="coin"></i>';
-const SCRATCHES = 30, PRIZE = 5, PAID_GAMES = 3;
+const SCRATCHES = 30, PRIZE = 5, PAID_GAMES = 5;
 
 export function createShop(ui) {
   const data = () => ui.journey.state();
   const dressUp = () => ui.world().wear(data().worn);
   let game = null, asked = null;
+  const games = createGames(ui, { back: () => open(), show: dressUp, prize: PRIZE, paid: PAID_GAMES });
 
   function open(message = '') {
     ui.reset(); ui.setCurrent(null); sound.hush();
@@ -27,7 +29,7 @@ export function createShop(ui) {
       if (on) keys[i].classList.add('won');
       if (locked || (!owned && j.coins < item.price)) keys[i].classList.add('poor');
     });
-    ui.buttons('actions', [...(j.owned.post ? [['Drapanie!', scratchGame, 'lamp']] : []), ['Wróć', () => ui.square(), 'quiet']]);
+    ui.buttons('actions', [['🎮 Gry', () => games.menu(), 'lamp'], ...(j.owned.post ? [['Drapanie!', scratchGame, 'lamp']] : []), ['Wróć', () => ui.square(), 'quiet']]);
     ui.layout();
   }
 
@@ -84,5 +86,5 @@ export function createShop(ui) {
   }
   ui.world().canvas.addEventListener('pointermove', swipe);
 
-  return { open, dressUp, scratchGame };
+  return { open, dressUp, scratchGame, games };
 }

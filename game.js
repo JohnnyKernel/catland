@@ -38,6 +38,7 @@ function speak(...ids) {
 function note(text = '', mood = '') { $('note').textContent = text; $('note').className = mood; layout(); }
 function buttons(row, list) {
   $(row).innerHTML = '';
+  if (row === 'choices') $(row).className = 'row';   // a mini game may have laid them out as a grid
   return list.map(([label, act, cls = 'tile', name, voiced]) => {
     const b = document.createElement('button');
     b.textContent = label; b.className = cls; if (name) b.setAttribute('aria-label', name);
