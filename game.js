@@ -315,7 +315,10 @@ async function play(place, i) {
 function cloudPanel(message) {
   $('cloudCode').textContent = cloud.shown();
   $('cloudState').textContent = message ?? (cloud.state === 'ok' ? 'Postęp zapisuje się w chmurze.' : 'Brak połączenia z chmurą. Postęp jest zapisany na tym telefonie.');
-  $('cloudJoin').onclick = async () => cloudPanel(await cloud.join($('cloudInput').value));
+  $('cloudJoin').onclick = async () => {
+    const answer = await cloud.join($('cloudInput').value);
+    cloudPanel(answer); if (answer !== 'Wczytuję postęp…') alert(answer);   // the line above is off screen on a phone
+  };
 }
 function report() {
   $('map').innerHTML = program.map();
