@@ -22,10 +22,13 @@ export function createQuests({ $, journey, hud, freeze, leap, done }) {
     pad.label = sign(text, 1.45, .62); pad.label.position.set(0, 1.55, -.55); pad.group.add(pad.label);
   }
 
+  // French and English words have their own recordings, in a voice of that language
+  const word = (q, text) => `w-${q.lang}-${text}`;
+
   function ask() {
     const q = game.list[game.n], st = game.station;
     const options = mix(q.options);
-    game.answer = options.indexOf(q.options[0]); game.missed = false;
+    game.answer = options.indexOf(q.options[0]); game.options = options; game.missed = false;
     st.pads.forEach((p, i) => { label(p, options[i]); p.away = false; });
     if (q.hour !== undefined) st.clock?.(q.hour);
     face(q.hour);
@@ -94,6 +97,8 @@ export function createQuests({ $, journey, hud, freeze, leap, done }) {
         return;
       }
       pad.lit = .3;
+      const q = game.list[game.n];
+      if (q.lang) sound.say(word(q, game.options[i]));       // she hears the word she stands on
       if (i === game.answer) return good();
       sound.fx('no'); freeze(3); game.missed = true;       // guessing until it fits does not pay
       hint(`Jeszcze nie. ${game.list[game.n].text}`);
@@ -102,7 +107,11 @@ export function createQuests({ $, journey, hud, freeze, leap, done }) {
 
   function again() {
     if (!game) return;
-    if (game.tune) play(); else if (game.list) sound.read(game.list[game.n].id);
+    if (game.tune) return play();
+    if (!game.list) return;
+    // the question, then the three words from left to right
+    const q = game.list[game.n];
+    sound.read(q.id, ...(q.lang ? game.options.map(o => word(q, o)) : []));
   }
 
   function stop() {
