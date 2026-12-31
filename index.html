@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#232250">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Catland">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Catland – szkoła pod Siedmioma Wąsami</title>
 <meta name="claude:search" content="Polska gra edukacyjna 3D dla dzieci: Alicja i koci nauczyciele w krainie Catland. Zadania z lektorem od zerówki do klasy VIII, trening matematyczny i czytelnia darmowych lektur.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
@@ -56,6 +60,8 @@ button:disabled{opacity:.4;cursor:default}
 li{margin:6px 0}
 @media(max-width:600px){#card p{font-size:1.1rem}.tile{min-width:66px;min-height:56px;font-size:1.6rem}#again{font-size:1.3rem}button{font-size:1.05rem}}
 @media(prefers-reduced-motion:reduce){.shake{animation:none}}
+#cloudCode{font-size:1.1rem;letter-spacing:.04em;user-select:all;-webkit-user-select:all;word-break:break-word}
+#cloudInput{flex:1;min-width:200px;font:inherit;padding:8px 10px;border-radius:12px;border:2px solid #6a5a96}
 button{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 #bar{top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;justify-content:flex-end;align-items:center}
 #bar button{min-width:44px;min-height:44px;padding:0 10px;font-size:1.25rem}
@@ -127,6 +133,11 @@ button{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webk
   <h3>Cały program: zerówka i klasy I–VIII</h3>
   <div id="map"></div>
   <p><b>W domu:</b> poproście dziecko, żeby przed obiadem policzyło łyżki na stole i powiedziało, ile będzie, gdy przyjdzie jeszcze jeden gość.</p>
+  <h3>Zapis w chmurze</h3>
+  <p id="cloudState"></p>
+  <p>Kod rodziny (zapiszcie go i nikomu nie dawajcie):<br><b id="cloudCode"></b></p>
+  <p>Na nowym telefonie wpiszcie ten kod tutaj, a wczyta się postęp:</p>
+  <div class="row"><input id="cloudInput" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Kod rodziny" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"><button id="cloudJoin">Wczytaj</button></div>
   <div class="row"><button id="close">Wróć do gry</button><button id="reset">Zacznij od nowa</button></div>
 </div></div>
 <div id="library" hidden><div class="panel">

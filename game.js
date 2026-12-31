@@ -6,6 +6,7 @@ import { createLibrary } from './library.js';
 import { createReading } from './reading.js';
 import { createJourney } from './journey.js';
 import { createShop } from './shop.js';
+import * as cloud from './cloud.js';
 
 const $ = id => document.getElementById(id);
 const V = THREE.Vector3, AT_TARG = -16, AT_LIB = 16;
@@ -16,8 +17,11 @@ const PRAISE = { targ: 'right2', lib: 'right3' };
 const SAVE = 'catland-v1';
 const fresh = () => ({ done: {}, tries: {}, muted: false });
 let S = fresh();
-try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(SAVE))); } catch {}
-const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch {} };
+const load = () => { try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(SAVE))); } catch {} };
+await cloud.sync();
+load();
+cloud.onAdopt(load);
+const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch {} cloud.changed(); };
 
 let lines, world, program, reading, journey, shop, step = null, turn = 0, current = null;
 
@@ -306,6 +310,11 @@ async function play(place, i) {
   layout();
 }
 
+function cloudPanel(message) {
+  $('cloudCode').textContent = cloud.shown();
+  $('cloudState').textContent = message ?? (cloud.state === 'ok' ? 'Postęp zapisuje się w chmurze.' : 'Brak połączenia z chmurą. Postęp jest zapisany na tym telefonie.');
+  $('cloudJoin').onclick = async () => cloudPanel(await cloud.join($('cloudInput').value));
+}
 function report() {
   $('map').innerHTML = program.map();
   $('report').innerHTML = [['Matematyka', TASKS.targ], ['Język polski', TASKS.lib]].map(([name, list]) => `<li><b>${name}</b><ul>${list.map(t =>
@@ -351,7 +360,7 @@ async function start() {
   soundLabel();
   $('sound').onclick = () => { S.muted = !S.muted; sound.setMuted(S.muted); soundLabel(); save(); };
   $('home').onclick = () => square();
-  $('forParents').onclick = () => { report(); $('reset').textContent = 'Zacznij od nowa'; delete $('reset').dataset.sure; $('parents').hidden = false; };
+  $('forParents').onclick = () => { report(); cloudPanel(); $('reset').textContent = 'Zacznij od nowa'; delete $('reset').dataset.sure; $('parents').hidden = false; };
   $('close').onclick = () => $('parents').hidden = true;
   $('reset').onclick = e => {
     const b = e.currentTarget;
