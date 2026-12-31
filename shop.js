@@ -18,10 +18,9 @@ export function createShop(ui) {
     return [...ITEMS].sort((a, b) => rank(a) - rank(b));
   }
   // the button on the square while an event is on
-  function banner() {
+  function event() {
     const e = active(), j = data();
-    if (!e) return null;
-    return j.owned[e.suit] ? `${e.icon} ${e.name}: kostium wygrany!` : `${e.icon} ${e.name}: ${eventXp(j, e)}/${GOAL} XP`;
+    return e ? { name: e.name, suit: e.suit, xp: eventXp(j, e), goal: GOAL, won: !!j.owned[e.suit] } : null;
   }
   let game = null, asked = null;
   const games = createGames(ui, { back: () => open(), show: dressUp, prize: PRIZE, paid: PAID_GAMES });
@@ -110,5 +109,5 @@ export function createShop(ui) {
   }
   ui.world().canvas.addEventListener('pointermove', swipe);
 
-  return { open, dressUp, scratchGame, games, banner };
+  return { open, dressUp, scratchGame, games, event };
 }

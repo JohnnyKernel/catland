@@ -125,6 +125,27 @@ button{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webk
 #stick i{width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fffaf0,#d9c4a0);box-shadow:0 4px 8px rgba(0,0,0,.4);pointer-events:none}
 #jump{position:absolute;pointer-events:auto;touch-action:none;right:calc(22px + env(safe-area-inset-right));bottom:calc(34px + env(safe-area-inset-bottom));width:86px;height:86px;border-radius:50%;padding:0;font-size:2.2rem;background:linear-gradient(#ffd678,#f3a51f);color:#2d1800;box-shadow:0 6px 0 #8f560a}
 @media(pointer:fine){#stick,#jump{display:none}#walkRow{bottom:16px}}
+/* home menu: wooden blocks and felt patches */
+#choices.home{display:flex;flex-direction:column;flex-wrap:nowrap;gap:10px;width:100%}
+.home button{font-family:"Baloo 2",system-ui,sans-serif;border:0;min-width:0}
+.home button:active{translate:0 3px;box-shadow:none}
+.home svg{width:34px;height:34px;flex:none}
+.play{display:flex;align-items:center;justify-content:center;gap:12px;min-height:58px;font-size:1.5rem;background:#ffc04d;color:#2d1800;border-radius:18px;box-shadow:0 5px 0 #a8680c}
+.home .play svg{width:28px;height:28px}
+.blocks{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;padding-bottom:5px}
+.cube{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:2px 0;min-height:58px;border-radius:10px;color:#fff4e2;box-shadow:0 6px 0 var(--side),inset 0 0 0 3px rgba(255,244,226,.3);background:var(--face)}
+.cube b{font-size:1.6rem;line-height:1}.cube small{font-size:.72rem;line-height:1.1;font-weight:800}
+.cube:nth-child(odd){rotate:-2deg}.cube:nth-child(even){rotate:1.5deg}
+.c0{--face:#c8385a;--side:#7d1f36}.c1{--face:#24705f;--side:#124438}.c2{--face:#4a5da0;--side:#2b376a}.c3{--face:#74478f;--side:#47285a}.c4{--face:#b85a14;--side:#73360a}
+.patches{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.patch{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:76px;padding:8px 4px;border-radius:18px;color:#fff4e2;font-size:.95rem;line-height:1.05;background:var(--face);box-shadow:0 4px 0 var(--side)}
+.patch::after{content:"";position:absolute;inset:4px;border:2px dashed currentColor;border-radius:14px;opacity:.38;pointer-events:none}
+.teal{--face:#24705f;--side:#124438}.berry{--face:#c8385a;--side:#7d1f36}.blue{--face:#4a5da0;--side:#2b376a}.plum{--face:#74478f;--side:#47285a}
+.patch.amber{--face:#e8862f;--side:#8f4a0c;color:#2d1800}.patch.cream{--face:#f6e7cf;--side:#a8926c;color:#2d1a3e}
+.patch img{width:42px;height:42px;margin:-4px 0 -2px;pointer-events:none}
+.patch>i{display:block;width:70%;height:6px;border-radius:3px;background:rgba(45,26,62,.18);overflow:hidden}.patch>i i{display:block;height:100%;background:#c8385a}
+.x{position:sticky;top:0;z-index:2;display:block;margin:0 0 0 auto;width:48px;height:48px;min-height:48px;padding:0;flex:none;border-radius:50%;background:#ffc04d;color:#2d1800;font-size:1.3rem;box-shadow:0 3px 8px rgba(0,0,0,.45)}
+#journey .x{align-self:flex-end}
 </style>
 </head>
 <body>

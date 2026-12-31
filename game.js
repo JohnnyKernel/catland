@@ -8,6 +8,7 @@ import { createJourney } from './journey.js';
 import { createShop } from './shop.js';
 import { createWalk } from './walk.js';
 import * as cloud from './cloud.js';
+import { homeMenu, closable } from './menu.js';
 
 const $ = id => document.getElementById(id);
 const V = THREE.Vector3, AT_TARG = -16, AT_LIB = 16;
@@ -261,11 +262,11 @@ function square(line = 'map') {
   reset(); current = null; shop.dressUp();
   $('card').hidden = false; $('dock').hidden = false;
   speak(line); journey.hud();
-  buttons('choices', program.classes.map((name, g) => [name, () => program.open(g), 'lamp']));
-  const event = shop.banner();
-  buttons('actions', [...(event ? [[event, () => shop.open(), 'lamp big']] : []), ['▶ Ucz się dalej', carryOn, 'lamp big'], ['🚶 Spacer i literki', () => walk.start(), 'lamp big'], ['🐱 Cat Shop', () => shop.open(), 'lamp'], ['Nauka czytania', () => reading.menu(), 'quiet'], ['Czytelnia lektur', () => library.open(), 'quiet'], [`Pierwszy dzień ${solvedAll()}/8`, firstDay, 'quiet']]);
+  homeMenu($('choices'), {
+    classes: program.classes, openClass: g => program.open(g), carryOn, walk: () => walk.start(), shop: () => shop.open(),
+    reading: () => reading.menu(), library: () => library.open(), first: firstDay, solved: solvedAll(), event: shop.event(),
+  });
   world.lights(lanterns());
-  note(lanterns() === 8 ? 'Wszystkie latarnie świecą!' : `Świecące latarnie: ${lanterns()} z 8`);
   go('square');
 }
 
@@ -372,6 +373,10 @@ async function start() {
   $('shopBtn').onclick = () => { $('win').hidden = true; $('parents').hidden = true; shop.open(); };
   $('forParents').onclick = () => { report(); cloudPanel(); $('reset').textContent = 'Zacznij od nowa'; delete $('reset').dataset.sure; $('parents').hidden = false; };
   $('close').onclick = () => $('parents').hidden = true;
+  closable({
+    parents: () => $('parents').hidden = true, journey: () => $('journey').hidden = true,
+    library: () => $('library').hidden = true, win: () => $('winNext').click(),
+  });
   $('reset').onclick = e => {
     const b = e.currentTarget;
     if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Dotknij jeszcze raz, żeby skasować'; return; }
