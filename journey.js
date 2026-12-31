@@ -1,5 +1,6 @@
 // The daily habit: XP, the streak, the daily goal, quests, fish to spend and the end-of-lesson screen.
 import * as sound from './sound.js';
+import { roll, showChest } from './chest.js';
 import { active, GOAL } from './events.js';
 
 const $ = id => document.getElementById(id);
@@ -49,6 +50,16 @@ export function createJourney(ctx) {
     if (j.play?.day !== today) j.play = { day: today, n: 0 };
     if (j.play.n >= times) return false;
     j.play.n++; j.coins += coins; ctx.save(); hud(); return true;
+  }
+
+  // a chest for a task done; no more than ten a day, so that one easy lesson cannot be milked
+  function chest(flawless, next = () => {}) {
+    const j = J(), today = day();
+    if (j.chests?.day !== today) j.chests = { day: today, n: 0 };
+    if (j.chests.n >= 10) return next();
+    const prize = roll(flawless);
+    j.chests.n++; j.coins += prize.coins; ctx.save();          // hers even if she closes it unopened
+    showChest(prize, hud, () => { hud(); next(); });
   }
 
   function flash(text) {
@@ -128,7 +139,7 @@ export function createJourney(ctx) {
     $('winNote').textContent = goalToday ? 'Cel dnia zrobiony. Do zobaczenia jutro albo gramy dalej!'
       : `Do celu dnia brakuje ${Math.max(0, j.goal - (j.history[day()] ?? 0))} XP.`;
     $('win').hidden = false; sound.fx('win');
-    $('winNext').onclick = () => { $('win').hidden = true; next(); };
+    $('winNext').onclick = () => { $('win').hidden = true; chest(!done.bad, next); };
   }
 
   function panel() {
@@ -156,5 +167,5 @@ export function createJourney(ctx) {
   $('jReview').onclick = () => { $('journey').hidden = true; ctx.review(); };
   $('hud').onclick = panel;
 
-  return { right, wrong, begin, finish, progress, hud, panel, stars, playPrize, state: J, add: xp => { add(xp); update(); } };
+  return { chest, right, wrong, begin, finish, progress, hud, panel, stars, playPrize, state: J, add: xp => { add(xp); update(); } };
 }

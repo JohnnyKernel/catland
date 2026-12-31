@@ -149,6 +149,23 @@ button{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webk
 #shut{position:absolute;top:-10px;right:-6px;z-index:2;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;background:#ffc04d;color:#2d1800;font-size:1.1rem;box-shadow:0 3px 8px rgba(0,0,0,.45)}
 #shut[hidden]{display:none}
 @media(orientation:landscape) and (max-height:520px){#shut{top:2px;right:2px}}
+#chest{position:fixed;inset:0;z-index:7;display:flex;overflow:auto;padding:14px;background:rgba(14,10,40,.9)}
+#chest[hidden]{display:none}
+#chest>div{width:100%;max-width:360px;margin:auto;padding:14px 18px 20px;display:flex;flex-direction:column;gap:12px;text-align:center;--glow:#c9c2d6;border:3px solid var(--glow)}
+#chest h2{margin:0;color:var(--glow)}
+#chest[data-kind=rare]>div{--glow:#6fb0ff}#chest[data-kind=epic]>div{--glow:#d08bff}#chest[data-kind=legend]>div{--glow:#ffc04d;box-shadow:0 0 40px #ffc04d}
+#chestBox{width:220px;margin:34px auto 0;cursor:pointer}#chestBox svg{width:100%;overflow:visible;display:block}
+#chestBox.idle svg{animation:bob 1.3s ease-in-out infinite}
+#chestBox.shake svg{animation:rattle .18s linear infinite}
+@keyframes rattle{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+#chestBox .inside{opacity:0}#chestBox.open .inside{opacity:1;animation:burst .5s ease-out}
+#chestBox .lid{transform-origin:24px 70px;transition:transform .35s}
+#chestBox.open .lid{animation:lift .45s ease-out forwards}
+#chestBox.open svg{filter:drop-shadow(0 0 16px var(--glow))}
+@keyframes lift{to{transform:translate(-6px,-34px) rotate(-16deg)}}
+@keyframes burst{from{transform:translateY(18px)}60%{transform:translateY(-12px)}}
+#chestCoins{font:800 2.2rem "Baloo 2",system-ui,sans-serif;color:var(--lamp);min-height:1.3em}
+@media(prefers-reduced-motion:reduce){#chestBox svg{animation:none!important}}
 </style>
 </head>
 <body>
@@ -168,6 +185,7 @@ button{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webk
 </div>
 <div id="toast" role="status"></div>
 <div id="win" hidden><div class="panel"><h2 id="winTitle"></h2><div id="winStats"></div><p id="winNote"></p><button id="winNext" class="lamp big">Dalej</button></div></div>
+<div id="chest" hidden><div class="panel"><h2 id="chestName"></h2><div id="chestBox"></div><div id="chestCoins" role="status"></div><button id="chestButton" class="lamp big"></button></div></div>
 <div id="journey" hidden><div class="panel">
   <h2 id="jLevel"></h2><div id="jBar" class="meter"><i></i></div><div id="jXp"></div>
   <h3 id="jStreak"></h3><div id="jWeek"></div>

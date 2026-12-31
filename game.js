@@ -10,6 +10,7 @@ import { createWalk } from './walk.js';
 import * as cloud from './cloud.js';
 import { loadModels } from './models.js';
 import { homeMenu, closable } from './menu.js';
+import { closeChest } from './chest.js';
 
 const $ = id => document.getElementById(id);
 const V = THREE.Vector3, AT_TARG = -16, AT_LIB = 16;
@@ -316,8 +317,14 @@ async function play(place, i) {
   await TASKS[place][i].run(t);
   if (t !== turn) return;
   step.tap = null;
-  journey.right(S.done[current.id] ? 5 : 10);
+  const fresh = !S.done[current.id];
+  journey.right(fresh ? 10 : 5);
   S.done[current.id] = true; save();
+  // a chest comes with the whole set of a place, not with every task
+  if (fresh && TASKS[current.place].every(x => S.done[x.id])) {
+    const clean = TASKS[current.place].every(x => !S.tries[x.id]);
+    setTimeout(() => journey.chest(clean), 1400);
+  }
   world.lights(lanterns());
   sound.fx('win'); note('Zapaliła się latarnia!', 'good'); sound.say(PRAISE[place], 'lantern');
   const last = i === TASKS[place].length - 1;
@@ -387,13 +394,13 @@ async function start() {
   $('home').onclick = () => square();
   $('shut').onclick = () => square();
   world.canvas.addEventListener('click', () => { if (beside) square(); });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !$('shut').hidden && !$('card').hidden && ['parents', 'library', 'journey', 'win'].every(id => $(id).hidden)) square(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !$('shut').hidden && !$('card').hidden && ['parents', 'library', 'journey', 'win', 'chest'].every(id => $(id).hidden)) square(); });
   $('shopBtn').onclick = () => { $('win').hidden = true; $('parents').hidden = true; shop.open(); };
   $('forParents').onclick = () => { report(); cloudPanel(); $('reset').textContent = 'Zacznij od nowa'; delete $('reset').dataset.sure; $('parents').hidden = false; };
   $('close').onclick = () => $('parents').hidden = true;
   closable({
     parents: () => $('parents').hidden = true, journey: () => $('journey').hidden = true,
-    library: () => $('library').hidden = true, win: () => $('winNext').click(),
+    library: () => $('library').hidden = true, win: () => $('winNext').click(), chest: closeChest,
   });
   $('reset').onclick = e => {
     const b = e.currentTarget;
