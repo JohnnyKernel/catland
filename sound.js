@@ -62,8 +62,9 @@ function tone(freq, dur, peak, delay = 0, type = 'sine', to = freq) {
     o.connect(g).connect(ctx.destination); o.start(); o.stop(t + dur);
   }, delay);
 }
-export function fx(name) {
+export function fx(name, pitch) {
   if (!ctx || muted) return;
+  if (name === 'note') tone(pitch, .45, .14, 0, 'triangle');
   if (name === 'tap') tone(560, .1, .09, 0, 'triangle', 720);
   if (name === 'jump') tone(260, .28, .08, 0, 'sine', 640);
   if (name === 'no') tone(300, .25, .09, 0, 'sine', 200);

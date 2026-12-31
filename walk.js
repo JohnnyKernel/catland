@@ -1,14 +1,16 @@
 // A garden to walk around as Alicja, with her kitten following, and a game of catching letters.
-// Phone: stick and jump button on the screen. Computer: WASD or arrows, space, or click the ground.
+// One tap (or click) on the ground or on a sign sends her there; or the stick, or WASD and arrows.
 import * as THREE from './lib/three.module.js';
 import { felt, gloss, glow, mesh, ball, cyl, rbox, girl, sign, paint, rnd } from './toys.js';
 import { friend, walkingPet } from './walkcat.js';
 import { loadModels } from './models.js';
 import * as deco from './decor.js';
+import { buildLand, RIM } from './land.js';
+import { createQuests } from './quest.js';
 import * as sound from './sound.js';
 
 const V = THREE.Vector3;
-const HOME = 80, RIM = 11.2;                       // where the garden stands, and how far one can go
+const HOME = 80;                                   // where the garden stands
 const SHOP = new V(-7, 0, -2), DOOR = new V(0, 0, -7.9);
 const WORDS = [['KOT', '🐱'], ['DOM', '🏠'], ['LAS', '🌲'], ['MAMA', '👩'], ['TATA', '👨'], ['RYBA', '🐟'], ['SOWA', '🦉'], ['KURA', '🐔'], ['LODY', '🍦'], ['MLEKO', '🥛'], ['BUTY', '👟'], ['SER', '🧀'], ['OSA', '🐝'], ['PIES', '🐶']];
 const PRIZE = 5, PAID = 5;
@@ -19,22 +21,23 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
   const trail = [];                                 // where Alicja has been, newest first
   const solid = [];                                // [x, z, radius]
   const speed = new V(), goal = new V();
-  let hasGoal = false, jump = 0, frozen = 0, stick = { x: 0, y: 0 };
+  let hasGoal = false, jump = 0, bounce = 0, frozen = 0, stick = { x: 0, y: 0 };
   const keys = new Set();
+  let land, marker, quests, near = null, found = 0, held = null, best = 0, stuck = 0;
 
   function build() {
     garden = new THREE.Group(); garden.position.x = HOME; world.scene.add(garden); moving = [];
-    const water = mesh(new THREE.CircleGeometry(40, 64), gloss('#24486e', { roughness: .25 }), 0, -.32, 0, garden);
+    const water = mesh(new THREE.CircleGeometry(48, 64), gloss('#24486e', { roughness: .25 }), 0, -.32, 0, garden);
     water.rotation.x = -Math.PI / 2;
     const ripples = [0, 1, 2].map(i => { const r = mesh(new THREE.TorusGeometry(1, .012, 6, 90), glow('#5fa8d0', .6), 0, -.28, 0, garden); r.rotation.x = Math.PI / 2; r.castShadow = false; r.userData.live = true; return r; });
-    moving.push(t => ripples.forEach((r, i) => { const k = (t * .06 + i / 3) % 1; r.scale.setScalar(12.6 + k * 5); r.visible = k < .9; }));
+    moving.push(t => ripples.forEach((r, i) => { const k = (t * .06 + i / 3) % 1; r.scale.setScalar(32 + k * 6); r.visible = k < .9; }));
     const grass = paint(512, 512, (g, n) => {
       g.fillStyle = '#4c7a55'; g.fillRect(0, 0, n, n);
       for (let i = 0; i < 2600; i++) { g.fillStyle = `hsl(${105 + rnd() * 40} ${28 + rnd() * 18}% ${28 + rnd() * 20}%)`; g.beginPath(); g.ellipse(rnd() * n, rnd() * n, 2, 5 + rnd() * 5, rnd() - .5, 0, 7); g.fill(); }
     });
-    grass.wrapS = grass.wrapT = THREE.RepeatWrapping; grass.repeat.set(9, 9);
-    mesh(new THREE.CylinderGeometry(12, 11.4, .5, 72), felt('#6b4a4a'), 0, -.26, 0, garden).castShadow = false;
-    const lawn = mesh(new THREE.CircleGeometry(12, 72), new THREE.MeshStandardMaterial({ map: grass, roughness: .97 }), 0, .001, 0, garden);
+    grass.wrapS = grass.wrapT = THREE.RepeatWrapping; grass.repeat.set(24, 24);
+    mesh(new THREE.CylinderGeometry(31, 30, .5, 96), felt('#6b4a4a'), 0, -.26, 0, garden).castShadow = false;
+    const lawn = mesh(new THREE.CircleGeometry(31, 96), new THREE.MeshStandardMaterial({ map: grass, roughness: .97 }), 0, .001, 0, garden);
     lawn.rotation.x = -Math.PI / 2; lawn.castShadow = false;
     // stepping stones from the fountain to the school, the shop and the pond
     const stone = felt('#bcaec6');
@@ -78,6 +81,7 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     for (let i = 0; i < 24; i++) {
       const a = i / 24 * 6.283 + .1, x = Math.cos(a) * 10.9, z = Math.sin(a) * 10.9;
       if (z < -8 && Math.abs(x) < 4) continue;
+      if (Math.abs((a / Math.PI * 180 + 22.5) % 45 - 22.5 - 22.5) < 9 || Math.abs((a / Math.PI * 180) % 45 - 22.5) < 9) continue;   // room for the paths
       if (z > 8 && Math.abs(x) < 6) deco.yarn(garden, x, z, ['#e8646e', '#5fb4d9', '#ffd45e'][i % 3], .3);   // low things in front, so nothing hides Alicja
       else { deco.tree(garden, x, z, .9 + rnd() * .5, moving); solid.push([x, z, .5]); }
     }
@@ -90,6 +94,9 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     deco.fireflies(garden, 110, [0, 0, 11, 11], moving);
 
     deco.bake(garden);
+    land = buildLand(garden, moving, (x, z, r) => solid.push([x, z, r]));
+    scatter();
+    marker = mesh(new THREE.TorusGeometry(.34, .06, 8, 32), glow('#ffd45e', 1.2), 0, .08, 0, garden); marker.rotation.x = Math.PI / 2; marker.visible = false;
 
     // balls of yarn to kick about
     balls = [['#e8646e', 3, 1.5], ['#5fd0b0', -3.5, -3.5], ['#ffd45e', -1.5, 4.5]].map(([c, x, z]) => ({ obj: deco.yarn(garden, x, z, c, .34), v: new V() }));
@@ -125,6 +132,42 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     pet.position.copy(at ?? hero.position).z += at ? 0 : 1;
   }
 
+  // the golden fish: eight of them hidden about, a prize for all
+  function scatter() {
+    found = 0;
+    for (const t of land.treasures) {
+      let x, z, n = 0;
+      do { const a = rnd() * 6.283, r = 6 + Math.random() * 21; x = Math.cos(a) * r; z = Math.sin(a) * r; } while (++n < 100 && solid.some(([sx, sz, sr]) => Math.hypot(x - sx, z - sz) < sr + .8));
+      t.position.set(x, .8, z); t.visible = true;
+    }
+  }
+  function collect(t, p) {
+    for (const [i, f] of land.treasures.entries()) {
+      if (!f.visible) continue;
+      f.rotation.y = t * 2 + i; f.position.y = .8 + Math.sin(t * 2.4 + i) * .12;
+      if (Math.hypot(f.position.x - p.x, f.position.z - p.z) > .8) continue;
+      f.visible = false; found++; sound.fx('tap');
+      if (found < land.treasures.length) { if (!game && !quests.game) $('walkHint').textContent = `🐟 Złota rybka! ${found} z ${land.treasures.length}`; continue; }
+      const paid = journey().playPrize(10, 15);
+      sound.fx('win'); hud(paid ? '🐟 Wszystkie rybki! +10 monet' : '🐟 Wszystkie rybki!', 'good'); scatter();
+    }
+  }
+
+  // one tap on the map and she is there
+  function travel(x, z) {
+    quests.stop(); game = null; clearLetters(); $('walkMap').hidden = true; hasGoal = false; speed.set(0, 0, 0);
+    hero.position.set(x, 0, z); trail.length = 0; jump = .001; sound.fx('jump');
+    [pet, ...friends].forEach((c, i) => c.position.set(x + (i % 2 ? .7 : -.7), 0, z + .8 + i * .5));
+    const at = garden.localToWorld(new V(x, 0, z)); world.camera.position.set(at.x, 7, at.z + 9);
+    hud('Spacer po Catlandii'); $('walkHint').textContent = ''; $('walkPlay').hidden = false;
+  }
+  function fillMap() {
+    const spots = [['⛲ Plac przy szkole', 0, 4], ...land.stations.map(s => [`${s.icon} ${s.name}`, s.x, s.z + 4]), ['🎠 Karuzela', -23, 3.5], ['🤸 Trampolina', 23, 3]];
+    for (const [name, x, z] of spots) {
+      const b = document.createElement('button'); b.textContent = name; b.onclick = () => travel(x, z); $('walkMap').appendChild(b);
+    }
+  }
+
   // ---------- the letter game ----------
   const hud = (html, mood = '') => { $('walkText').innerHTML = html; $('walkText').className = mood; };
   const progress = () => `${game.words[game.n][1]} ${[...game.words[game.n][0]].map((c, i) => `<b class="${i < game.got ? 'got' : i === game.got ? 'next' : ''}">${c}</b>`).join('')}`;
@@ -154,6 +197,7 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
   }
 
   function play() {
+    quests.stop(); if (Math.hypot(hero.position.x, hero.position.z) > 11) travel(0, 4);
     game = { words: mix(WORDS).slice(0, 3), n: 0, got: 0 };
     $('walkPlay').hidden = true; deal();
   }
@@ -217,20 +261,41 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
       const d = Math.hypot(x, z);
       if (d < .2) { hasGoal = false; x = z = 0; } else { x /= d; z /= d; }
     }
+    // on the way to a tapped spot she steps round what stands in it
+    if (hasGoal) for (const [sx, sz, sr] of solid) {
+      const dx = p.x - sx, dz = p.z - sz, d = Math.hypot(dx, dz);
+      if (d > sr + 1.1 || x * dx + z * dz >= 0 || Math.hypot(goal.x - sx, goal.z - sz) < sr + .4) continue;
+      const side = -dz * x + dx * z >= 0 ? 1 : -1;
+      x += -dz / d * side * 1.6; z += dx / d * side * 1.6;
+    }
     const len = Math.hypot(x, z); if (len > 1) { x /= len; z /= len; }
     if (frozen > 0) { frozen -= dt; x = z = 0; }
-    speed.x += (x * 3.8 - speed.x) * Math.min(1, dt * 10); speed.z += (z * 3.8 - speed.z) * Math.min(1, dt * 10);
+    speed.x += (x * 4.8 - speed.x) * Math.min(1, dt * 10); speed.z += (z * 4.8 - speed.z) * Math.min(1, dt * 10);
     p.x += speed.x * dt; p.z += speed.z * dt; push(p, .35);
     const pace = Math.min(1, Math.hypot(speed.x, speed.z) / 3);
     if (pace > .15) turnTo(hero, Math.atan2(speed.x, speed.z), Math.min(1, dt * 12));
     else turnTo(hero, 0, Math.min(1, dt * 2));       // standing still she looks at us
-    if (jump > 0) { jump += dt / .65; if (jump >= 1) jump = 0; }
-    p.y = Math.sin(jump * Math.PI) * 1.1;
+    // no way through: give up instead of pushing at a wall
+    if (hasGoal) {
+      const d = Math.hypot(goal.x - p.x, goal.z - p.z);
+      if (d < best - .25) { best = d; stuck = 0; } else if ((stuck += dt) > 2) hasGoal = false;
+    }
+    marker.visible = hasGoal; if (hasGoal) { marker.position.x = goal.x; marker.position.z = goal.z; marker.scale.setScalar(1 + Math.sin(t * 6) * .12); }
+    // the trampoline throws her up, the carousel carries her round
+    const { trampoline: tr, carousel: ca } = land.toys;
+    if (!jump && Math.hypot(p.x - tr.x, p.z - tr.z) < tr.r) { jump = .001; bounce = 2.6; sound.fx('jump'); }
+    const cx = p.x - ca.x, cz = p.z - ca.z, round = Math.hypot(cx, cz) < ca.r;
+    if (round && !hasGoal && !x && !z) { const a = .5 * dt, co = Math.cos(a), si = Math.sin(a); p.x = ca.x + cx * co - cz * si; p.z = ca.z + cx * si + cz * co; }
+    if (jump > 0) { jump += dt / (bounce ? 1.1 : .65); if (jump >= 1) jump = bounce = 0; }
+    p.y = Math.sin(jump * Math.PI) * (bounce || 1.1) + (round ? .2 : Math.hypot(p.x - tr.x, p.z - tr.z) < tr.r ? .45 : 0);
     hero.userData.walk = jump ? 0 : pace;
     hero.userData.tick(t, false);
 
     // the cats trot after her in a line, the kitten first, along the path she took
     if (!trail.length || Math.hypot(p.x - trail[0].x, p.z - trail[0].z) > .15) { trail.unshift({ x: p.x, z: p.z }); trail.length = Math.min(trail.length, 80); }
+    // places far off are not drawn, and stand still
+    for (const zone of land.zones) { zone.g.visible = Math.hypot(zone.x - p.x, zone.z - p.z) < 30; if (zone.g.visible) zone.moving.forEach(f => f(t)); }
+    quests.update(dt, p); collect(t, p);
     [pet, ...friends].forEach((c, i) => {
       let need = 1.15 + i * 1.05, from = p, to = p;
       for (const point of trail) {
@@ -264,23 +329,37 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     touchLetters(t, dt);
     $('walkShop').hidden = Math.hypot(p.x - SHOP.x, p.z - SHOP.z) > 2.6;
     $('walkSchool').hidden = Math.hypot(p.x - DOOR.x, p.z - DOOR.z) > 2.2;
+    near = land.stations.find(s => Math.hypot(p.x - s.x, p.z - s.z) < 5) ?? null;
+    $('walkGame').hidden = !near || !!quests.game || !!game;
+    if (near) $('walkGame').textContent = `▶ Zagraj: ${near.name}`;
 
     // the camera follows from behind, further off on a narrow screen
     const cam = world.camera, far2 = THREE.MathUtils.clamp(2.4 / (Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.aspect), 7.5, 11);
-    look.set(HOME + p.x, .8, p.z);
-    camGoal.set(HOME + p.x, .8 + far2 * .6, p.z + far2 * .8);
-    return { look, position: camGoal, far: far2 };
+    // during a game the view steps back and rests on the place, so that the answers stay in sight
+    const st = quests.game?.station, cx2 = st ? st.x : p.x, cz2 = st ? st.z : p.z, back = st ? far2 * 1.27 : far2;
+    look.set(HOME + cx2, .8, cz2);
+    camGoal.set(HOME + cx2, .8 + back * .6, cz2 + back * .8);
+    return { look, position: camGoal, far: back };
   }
 
   // ---------- controls ----------
   const ray = new THREE.Raycaster(), ground = new THREE.Plane(new V(0, 1, 0), 0), hit = new V();
-  world.canvas.addEventListener('pointerdown', e => {
-    if (!active) return;
+  const point = e => {
     const r = world.canvas.getBoundingClientRect();
     ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), world.camera);
-    if (!ray.ray.intersectPlane(ground, hit)) return;
-    goal.set(hit.x - HOME, 0, hit.z); hasGoal = true;
-  });
+    // a tap on an answer's sign means its pad, not the ground behind it
+    const pad = quests.game?.station.pads.find(q => ray.intersectObject(q.group, true).length);
+    if (pad) goal.set(pad.x, 0, pad.z);
+    else {
+      if (!ray.ray.intersectPlane(ground, hit)) return;
+      goal.set(hit.x - HOME, 0, hit.z);
+    }
+    const d = Math.hypot(goal.x, goal.z); if (d > RIM) goal.multiplyScalar(RIM / d);
+    hasGoal = true; stuck = 0; best = Math.hypot(goal.x - hero.position.x, goal.z - hero.position.z);
+  };
+  world.canvas.addEventListener('pointerdown', e => { if (!active) return; held = e.pointerId; $('walkMap').hidden = true; point(e); });
+  world.canvas.addEventListener('pointermove', e => { if (active && e.pointerId === held) point(e); });   // or drag the finger along
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => { if (e.pointerId === held) held = null; });
   const pad = $('stick'), knob = pad.firstElementChild;
   let finger = null;
   const steer = e => {
@@ -305,6 +384,15 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
   addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
   addEventListener('blur', () => { keys.clear(); release(); });
   $('walkPlay').onclick = play;
+  quests = createQuests({ $, journey, hud, freeze: s => { frozen = s; hasGoal = false; }, leap: () => jump ||= .001, done: () => $('walkPlay').hidden = false });
+  $('walkGame').onclick = () => {
+    const s = near; if (!s) return;
+    game = null; clearLetters(); $('walkPlay').hidden = true; hasGoal = false;
+    hero.position.set(s.x, 0, s.z + 3.4); trail.length = 0;
+    quests.begin(s);
+  };
+  $('walkSay').onclick = () => quests.again();
+  $('walkMapBtn').onclick = () => { if (!$('walkMap').childElementCount) fillMap(); $('walkMap').hidden = !$('walkMap').hidden; };
   $('walkShop').onclick = () => openShop();
   $('walkSchool').onclick = () => openSchool();
   // should a phone give up on the picture or the code fail, say so instead of standing still
@@ -325,19 +413,20 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     }
     reset(); setCurrent(null); sound.hush();
     if (!garden) { build(); hero.position.set(0, 0, 4); }
+    $('walkGame').hidden = true; $('walkMap').hidden = true; $('walkSay').hidden = true;
     garden.visible = true; dressPet(); trail.length = 0;
     $('card').hidden = true; $('dock').hidden = true; $('walkUI').hidden = false;
     $('walkPlay').hidden = false; $('walkPlay').textContent = '🔤 Złap literki'; $('walkShop').hidden = true; $('walkSchool').hidden = true;
-    hud('Spacer po Catlandii'); $('walkHint').textContent = matchMedia('(pointer: coarse)').matches ? 'Chodź gałką. Pomarańczowy guzik to skok.' : 'Chodź klawiszami WASD albo klikaj na trawie. Spacja to skok.';
+    hud('Spacer po Catlandii'); $('walkHint').textContent = matchMedia('(pointer: coarse)').matches ? 'Dotknij, gdzie mam iść, albo użyj gałki. 🗺️ Mapa przeniesie cię od razu.' : 'Kliknij, gdzie mam iść, albo użyj WASD. Spacja to skok.';
     active = true; world.roam(update);
   }
 
   function stop() {
     if (!active) return;
-    active = false; game = null; clearLetters(); keys.clear(); release(); hasGoal = false; frozen = 0; jump = 0; speed.set(0, 0, 0);
+    active = false; game = null; clearLetters(); quests.stop(); held = null; keys.clear(); release(); hasGoal = false; frozen = 0; jump = 0; speed.set(0, 0, 0);
     garden.visible = false; $('walkUI').hidden = true;
     world.roam(null);
   }
 
-  return { start, stop, get active() { return active; }, get hero() { return hero; }, get blocks() { return blocks; } };
+  return { start, stop, travel, quests, get near() { return near; }, get active() { return active; }, get hero() { return hero; }, get blocks() { return blocks; } };
 }

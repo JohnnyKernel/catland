@@ -119,6 +119,11 @@ button{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webk
 #walkText b{display:inline-block;min-width:1.3em;margin:0 2px;border-radius:8px;background:rgba(255,255,255,.12)}
 #walkText b.got{background:var(--mint);color:#062a20}#walkText b.next{box-shadow:inset 0 0 0 3px var(--lamp)}
 #walkHint{color:var(--soft);font-size:.98rem}#walkHint:empty{display:none}
+#walkClock svg{width:118px;height:118px;display:block;margin:4px auto 0}#walkClock:empty{display:none}
+#walkSay{min-height:40px;padding:4px 18px;margin-top:4px}#walkSay[hidden]{display:none}
+#walkGame[hidden]{display:none}
+#walkMap{position:absolute;pointer-events:auto;z-index:2;left:50%;translate:-50% 0;top:calc(150px + env(safe-area-inset-top));width:min(440px,calc(100% - 20px));max-height:calc(100dvh - 320px);overflow:auto;padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#walkMap[hidden]{display:none}#walkMap button{font-size:.95rem;min-height:44px;padding:6px}
 #walkRow{position:absolute;left:8px;right:8px;bottom:calc(150px + env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 #walkRow button{pointer-events:auto}#walkRow button[hidden]{display:none}
 #stick{position:absolute;pointer-events:auto;touch-action:none;left:calc(16px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:rgba(20,14,50,.45);border:3px solid rgba(255,255,255,.4);display:flex;align-items:center;justify-content:center}
@@ -183,8 +188,9 @@ button{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webk
 <div id="card" class="panel" hidden><button id="shut" hidden aria-label="Zamknij">✕</button><small id="who"></small><button id="again" aria-label="Przeczytaj pytanie" title="Przeczytaj pytanie">🔊</button><p id="text"></p><div id="show"></div><div id="track" hidden><i></i></div></div>
 <div id="dock" class="panel" hidden><div id="note" role="status"></div><div id="wait" hidden></div><div class="row" id="choices"></div><div class="row" id="actions"></div></div>
 <div id="walkUI" hidden>
-  <div id="walkCard" class="panel"><div id="walkText"></div><div id="walkHint"></div></div>
-  <div id="walkRow"><button id="walkPlay" class="lamp"></button><button id="walkShop" class="lamp">🐱 Wejdź do sklepu</button><button id="walkSchool" class="lamp">🏫 Wejdź do szkoły</button><button id="walkExit" class="quiet">Wróć</button></div>
+  <div id="walkCard" class="panel"><div id="walkText"></div><div id="walkHint"></div><div id="walkClock"></div><button id="walkSay" class="quiet" aria-label="Przeczytaj pytanie" hidden>🔊</button></div>
+  <div id="walkMap" class="panel" hidden></div>
+  <div id="walkRow"><button id="walkGame" class="lamp" hidden></button><button id="walkPlay" class="lamp"></button><button id="walkShop" class="lamp">🐱 Wejdź do sklepu</button><button id="walkSchool" class="lamp">🏫 Wejdź do szkoły</button><button id="walkMapBtn" class="quiet">🗺️ Mapa</button><button id="walkExit" class="quiet">Wróć</button></div>
   <div id="stick" role="application" aria-label="Gałka do chodzenia"><i></i></div>
   <button id="jump" aria-label="Skok">⤒</button>
 </div>
