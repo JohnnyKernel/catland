@@ -262,13 +262,15 @@ const library = createLibrary({
   root: $('library'), list: $('shelf'), reader: $('reader'), title: $('bookTitle'), text: $('page'), info: $('pageInfo'),
   prev: $('pagePrev'), next: $('pageNext'), back: $('libBack'), onOpen: () => sound.hush(),
 });
-function square(line = 'map') {
+function square(line) {
+  const care = journey.care();
+  line ??= care.away ? care.line : 'map';            // left alone, they greet her with a grumble
   reset(); current = null; shop.dressUp(); $('shut').hidden = true;
   $('card').hidden = false; $('dock').hidden = false;
   speak(line); journey.hud();
   homeMenu($('choices'), {
     classes: program.classes, openClass: g => program.open(g), carryOn, walk: () => walk.start(), shop: () => shop.open(),
-    reading: () => reading.menu(), library: () => library.open(), first: firstDay, solved: solvedAll(), event: shop.event(),
+    reading: () => reading.menu(), library: () => library.open(), first: firstDay, solved: solvedAll(), event: shop.event(), care,
   });
   world.lights(lanterns());
   go('square');

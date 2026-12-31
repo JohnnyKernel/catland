@@ -63,6 +63,9 @@ export function assemble(model, coat) {
   return out;
 }
 
+// 0 = looked after and happy, 1 = left alone for days; care.js sets it, the figures show it
+export const mood = { level: 0 };
+
 export function girlModel() {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const j = assemble('girl');
@@ -77,9 +80,12 @@ export function girlModel() {
     body.position.y = Math.abs(Math.cos(t * 9.5)) * .05 * walk;
     body.rotation.x = walk * .07;
     j.head.rotation.z = Math.sin(t * .9) * .04; j.head.rotation.y = Math.sin(t * .47) * .12 * (1 - walk);
+    j.head.rotation.x = mood.level * .22;
+    j.head.position.y = 1.45;
     j.mouth.scale.y = talking ? .2 + Math.abs(Math.sin(t * 12)) * .8 : .01;
     if (talking) { j.head.position.y = 1.45 + Math.abs(Math.sin(t * 8)) * .025; j.armR.rotation.z = .04 + Math.abs(Math.sin(t * 3)) * .5; }
-    else if (!walk && t % 9 < 1.5) j.armR.rotation.z = Math.sin(t % 9 / 1.5 * Math.PI) * 2.2 + Math.sin(t * 11) * .15;
+    else if (!walk && mood.level >= 1 && t % 6 < 1.8) j.head.rotation.y = Math.sin(t * 9) * .3;          // shakes her head
+    else if (!walk && !mood.level && t % 9 < 1.5) j.armR.rotation.z = Math.sin(t % 9 / 1.5 * Math.PI) * 2.2 + Math.sin(t * 11) * .15;
   };
   return root;
 }

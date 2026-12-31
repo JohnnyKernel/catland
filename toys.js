@@ -2,7 +2,7 @@
 import * as THREE from './lib/three.module.js';
 
 const V = THREE.Vector3;
-import { loaded, assemble, girlModel } from './models.js';
+import { loaded, assemble, girlModel, mood } from './models.js';
 let seed = 5;
 export const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
@@ -102,8 +102,10 @@ function sitting({ base, mark, kind = 'plain', belly = '#f6e7cf', size = 1, glas
       p.position.y = rest[i] + reach * .22;
     });
     const hop = (t + phase * 2) % 11;
-    body.position.y = hop < .5 && !claw ? Math.sin(hop * Math.PI * 2) * .16 : 0;
-    part.curl.rotation.z = Math.sin(t * 1.6 + phase) * .09;
+    body.position.y = hop < .5 && !claw && !mood.level ? Math.sin(hop * Math.PI * 2) * .16 : 0;
+    // a grumbling cat hangs its head and lashes its tail
+    head.rotation.x = talking ? 0 : mood.level * .26;
+    part.curl.rotation.z = Math.sin(t * (1.6 + mood.level * 4) + phase) * (.09 + mood.level * .12);
     head.rotation.z = Math.sin(t * .7 + phase) * .05;
     head.position.y = 1.28 + (talking ? Math.abs(Math.sin(t * 9)) * .045 : Math.sin(t * 1.8 + phase) * .008);
     part.mouth.scale.y = talking ? .25 + Math.abs(Math.sin(t * 13)) * .8 : .01;

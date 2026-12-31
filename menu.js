@@ -2,6 +2,7 @@
 // patches for the places. Flat colours, one stitch line, pictures cut from simple shapes.
 // Also: every window that covers the game can be closed by the cross or by touching beside it.
 import { thumbnails } from './pet.js';
+import { careStrip } from './care.js';
 
 const draw = body => `<svg viewBox="0 0 48 48" aria-hidden="true">${body}</svg>`;
 const ICONS = {
@@ -13,7 +14,7 @@ const ICONS = {
   first: draw('<path d="M24 4v7" stroke="#2d1800" stroke-width="4" stroke-linecap="round"/><rect x="13" y="9" width="22" height="6" rx="3" fill="#2d1800"/><ellipse cx="24" cy="27" rx="14" ry="14" fill="#fff4e2"/><rect x="13" y="39" width="22" height="6" rx="3" fill="#2d1800"/><path d="M24 15q-9 12 0 24 9-12 0-24" fill="none" stroke="#c96a1f" stroke-width="3"/>'),
 };
 
-export function homeMenu(el, { classes, openClass, carryOn, walk, shop, reading, library, first, solved, event }) {
+export function homeMenu(el, { classes, openClass, carryOn, walk, shop, reading, library, first, solved, event, care }) {
   el.className = 'home'; el.innerHTML = '';
   const make = (parent, cls, html, act, label) => {
     const b = document.createElement('button');
@@ -22,6 +23,7 @@ export function homeMenu(el, { classes, openClass, carryOn, walk, shop, reading,
   };
   const box = cls => el.appendChild(Object.assign(document.createElement('div'), { className: cls }));
 
+  el.appendChild(careStrip(care));
   make(el, 'play', `${ICONS.play}<span>Ucz się dalej</span>`, carryOn);
 
   const blocks = box('blocks');

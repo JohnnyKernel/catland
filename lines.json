@@ -162,5 +162,41 @@
  "home": {
   "who": "alicja",
   "text": "A w domu policz, ile łyżek leży na stole przed obiadem."
+ },
+ "care_happy": {
+  "who": "alicja",
+  "text": "Dziękujemy, że się nami dzisiaj opiekujesz!"
+ },
+ "care_wait1": {
+  "who": "alicja",
+  "text": "Cześć! Kotki czekają. Zrobimy dzisiaj lekcję?"
+ },
+ "care_wait2": {
+  "who": "liczydlo",
+  "text": "Miau! Brzuszek mi burczy. Nakarmisz nas lekcją?"
+ },
+ "care_sad1": {
+  "who": "alicja",
+  "text": "Gdzie byłaś tak długo? Trochę się nudziliśmy."
+ },
+ "care_sad2": {
+  "who": "liczydlo",
+  "text": "Miau! Nikt się ze mną nie bawił. Ani razu!"
+ },
+ "care_sad3": {
+  "who": "literka",
+  "text": "Mrrr. Książki się kurzą, a ja ziewam i ziewam."
+ },
+ "care_cross1": {
+  "who": "alicja",
+  "text": "No nie! Tyle dni bez ciebie? Jestem obrażona. Troszeczkę."
+ },
+ "care_cross2": {
+  "who": "liczydlo",
+  "text": "Miauuu! Zapomniałaś o nas! Mój ogon jest bardzo smutny."
+ },
+ "care_cross3": {
+  "who": "literka",
+  "text": "Koty marudzą od rana do wieczora. Potrzebują cię."
  }
 }

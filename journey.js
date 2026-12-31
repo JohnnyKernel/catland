@@ -1,6 +1,7 @@
 // The daily habit: XP, the streak, the daily goal, quests, fish to spend and the end-of-lesson screen.
 import * as sound from './sound.js';
 import { roll, showChest } from './chest.js';
+import { care } from './care.js';
 import { active, GOAL } from './events.js';
 
 const $ = id => document.getElementById(id);
@@ -43,6 +44,9 @@ export function createJourney(ctx) {
     $('streakTitle').textContent = j.streak ? `🔥 ${days(j.streak)} z rzędu` : '';
   }
 
+  // how Alicja and the cats feel today; before this was counted, the days with XP tell
+  const looked = () => care(J().care ?? Object.keys(J().history).sort().pop(), day());
+
   const stars = () => Math.floor((ctx.S.j?.xp ?? 0) / PER_STAR);
   // coins for playing with the cat, only a few times a day
   function playPrize(coins, times) {
@@ -70,6 +74,10 @@ export function createJourney(ctx) {
     const j = J(), today = day(), before = j.history[today] ?? 0;
     const had = stars();
     holiday(j, xp);
+    const missed = looked().away > 0;
+    j.care = today;
+    looked();
+    if (missed) setTimeout(() => flash('💛 Alicja i koty znowu się cieszą!'), 1500);
     j.coins += Math.floor((j.xp + xp) / 10) - Math.floor(j.xp / 10);
     j.xp += xp; j.history[today] = before + xp; j.quests.xp += xp;
     for (const old of Object.keys(j.history).sort().slice(0, -14)) delete j.history[old];
@@ -167,5 +175,5 @@ export function createJourney(ctx) {
   $('jReview').onclick = () => { $('journey').hidden = true; ctx.review(); };
   $('hud').onclick = panel;
 
-  return { chest, right, wrong, begin, finish, progress, hud, panel, stars, playPrize, state: J, add: xp => { add(xp); update(); } };
+  return { care: looked, chest, right, wrong, begin, finish, progress, hud, panel, stars, playPrize, state: J, add: xp => { add(xp); update(); } };
 }
