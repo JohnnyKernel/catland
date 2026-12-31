@@ -3,6 +3,7 @@
 import * as THREE from './lib/three.module.js';
 import { felt, gloss, glow, mesh, ball, cyl, rbox, girl, sign, paint, rnd } from './toys.js';
 import { friend, walkingPet } from './walkcat.js';
+import { loadModels, loaded, girlModel } from './models.js';
 import * as deco from './decor.js';
 import * as sound from './sound.js';
 
@@ -101,7 +102,7 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     noShadows(garden);
     friends.forEach((c, i) => { c.position.set(0, 0, 6 + i); shade(c, .5); noShadows(c); garden.add(c); });
 
-    hero = girl(); noShadows(hero); garden.add(hero); shade(hero, .6);
+    hero = loaded() ? girlModel() : girl(); noShadows(hero); garden.add(hero); shade(hero, .6);
   }
 
   // the kitten wears what it wears in the shop
@@ -265,7 +266,7 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     $('walkSchool').hidden = Math.hypot(p.x - DOOR.x, p.z - DOOR.z) > 2.2;
 
     // the camera follows from behind, further off on a narrow screen
-    const cam = world.camera, far2 = THREE.MathUtils.clamp(3.5 / (Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.aspect), 9, 16);
+    const cam = world.camera, far2 = THREE.MathUtils.clamp(2.4 / (Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.aspect), 7.5, 11);
     look.set(HOME + p.x, .8, p.z);
     camGoal.set(HOME + p.x, .8 + far2 * .6, p.z + far2 * .8);
     return { look, position: camGoal, far: far2 };
@@ -311,7 +312,17 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
   world.canvas.addEventListener('webglcontextlost', () => { if (active) $('walkHint').textContent = 'Telefonowi zabrakło pamięci na obraz. Zamknij grę i otwórz ją jeszcze raz.'; });
   $('walkExit').onclick = () => square();
 
-  function start() {
+  // the Blender models come down on the first walk; without them the toy ones step in
+  let fetching = false;
+  async function start() {
+    if (!garden) {
+      if (fetching) return;
+      fetching = true; reset(); hud('Koty już idą…'); $('walkHint').textContent = '';
+      $('card').hidden = true; $('dock').hidden = true; $('walkUI').hidden = false;
+      let gone = false; addEventListener('menuscreen', () => gone = true, { once: true });
+      await loadModels(); fetching = false;
+      if (gone || $('walkUI').hidden) return;
+    }
     reset(); setCurrent(null); sound.hush();
     if (!garden) { build(); hero.position.set(0, 0, 4); }
     garden.visible = true; dressPet(); trail.length = 0;

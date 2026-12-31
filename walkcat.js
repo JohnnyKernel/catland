@@ -3,8 +3,46 @@
 import * as THREE from './lib/three.module.js';
 import { felt, mesh, ball, capsule, cat } from './toys.js';
 import { makePet, COATS } from './pet.js';
+import { loaded, assemble } from './models.js';
 
-function quadruped(model, { base, mark, belly = '#f6e7cf', kind = 'plain', scarf, coat }) {
+function quadruped(model, look) {
+  return loaded() ? modelled(model, look) : felted(model, look);
+}
+
+// the Blender cat; hats, glasses and the like move over from the head of the sitting one
+function modelled(model, { base, mark, belly = '#f6e7cf', kind = 'plain', scarf, coat }) {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const part = assemble('cat', { base, mark, belly, kind });
+  const head = new THREE.Group(); head.add(part.head, part.face); head.scale.setScalar(.72); body.add(head);
+  const plain = cat({ base, mark, size: 1 }).userData.head.children.length;
+  for (const extra of model.userData.head.children.slice(plain)) head.add(extra);
+  body.add(part.body, part.tail, part.legFL, part.legFR, part.legBL, part.legBR);
+  if (scarf) mesh(new THREE.TorusGeometry(.14, .035, 10, 28), felt(scarf), 0, .7, .33, body).rotation.x = 1.05;
+  if (coat) {
+    const cloth = mesh(new THREE.CylinderGeometry(.232, .232, .34, 24, 1, true, -Math.PI * .62, Math.PI * 1.24), felt(coat, { side: THREE.DoubleSide }), 0, .475, -.04, body);
+    cloth.rotation.x = -Math.PI / 2;
+    for (const z of [.13, -.21]) mesh(new THREE.TorusGeometry(.23, .016, 8, 32), felt(coat), 0, .475, z, body);
+  }
+  // front left and back right step together, then the other two
+  const legs = [[part.legFL, 0], [part.legFR, Math.PI], [part.legBL, Math.PI], [part.legBR, 0]].map(([leg, phase]) => ({ leg, phase, y: leg.position.y }));
+  const phase = Math.random() * 6;
+  root.userData.walk = 0;
+  root.userData.tick = t => {
+    const walk = root.userData.walk;
+    for (const l of legs) {
+      l.leg.rotation.x = Math.sin(t * 11 + l.phase) * .5 * walk;
+      l.leg.position.y = l.y + Math.max(0, Math.cos(t * 11 + l.phase)) * .06 * walk;
+    }
+    body.position.y = Math.abs(Math.sin(t * 11)) * .022 * walk;
+    head.position.set(0, .88 + Math.sin(t * 22) * .01 * walk + Math.sin(t * 1.8 + phase) * .006, .45);
+    head.rotation.z = Math.sin(t * .7 + phase) * .06 * (1 - walk);
+    part.tail.rotation.z = Math.sin(t * (walk ? 6 : 1.6) + phase) * .22;
+    part.tail.rotation.x = -walk * .15;
+  };
+  return root;
+}
+
+function felted(model, { base, mark, belly = '#f6e7cf', kind = 'plain', scarf, coat }) {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const fur = felt(base), dark = felt(mark), pale = felt(belly);
   const trunk = capsule(.215, .36, fur, 0, .46, -.04, body); trunk.rotation.x = Math.PI / 2;
