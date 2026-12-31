@@ -71,7 +71,7 @@ export async function createReading(ui) {
   }
 
   async function menu() {
-    ui.reset(); const turn = ui.turn();
+    ui.reset(); const turn = ui.turn(); dispatchEvent(new Event('menuscreen'));
     await load(); if (turn !== ui.turn()) return;
     screen('Nauka czytania', 'Nauka czytania. Wybierz lekcję.', { auto: [key('Nauka czytania. Wybierz lekcję.')] });
     const name = l => l.letters.map(([g]) => g).join(' ');

@@ -1,20 +1,21 @@
 // A garden to walk around as Alicja, with her kitten following, and a game of catching letters.
 // Phone: stick and jump button on the screen. Computer: WASD or arrows, space, or click the ground.
 import * as THREE from './lib/three.module.js';
-import { felt, gloss, glow, mesh, ball, cyl, rbox, cat, girl, sign, paint, rnd } from './toys.js';
-import { makePet } from './pet.js';
+import { felt, gloss, glow, mesh, ball, cyl, rbox, girl, sign, paint, rnd } from './toys.js';
+import { friend, walkingPet } from './walkcat.js';
 import * as deco from './decor.js';
 import * as sound from './sound.js';
 
 const V = THREE.Vector3;
 const HOME = 80, RIM = 11.2;                       // where the garden stands, and how far one can go
-const SHOP = new V(-7, 0, -2);
+const SHOP = new V(-7, 0, -2), DOOR = new V(0, 0, -7.9);
 const WORDS = [['KOT', '🐱'], ['DOM', '🏠'], ['LAS', '🌲'], ['MAMA', '👩'], ['TATA', '👨'], ['RYBA', '🐟'], ['SOWA', '🦉'], ['KURA', '🐔'], ['LODY', '🍦'], ['MLEKO', '🥛'], ['BUTY', '👟'], ['SER', '🧀'], ['OSA', '🐝'], ['PIES', '🐶']];
 const PRIZE = 5, PAID = 5;
 const mix = list => list.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 
-export function createWalk({ $, world, journey, reset, openShop, square, setCurrent }) {
-  let garden, moving, hero, pet, outfit, npcs, balls, blocks, game = null, active = false;
+export function createWalk({ $, world, journey, reset, openShop, openSchool, square, setCurrent }) {
+  let garden, moving, hero, pet, outfit, friends, balls, blocks, game = null, active = false;
+  const trail = [];                                 // where Alicja has been, newest first
   const solid = [];                                // [x, z, radius]
   const speed = new V(), goal = new V();
   let hasGoal = false, jump = 0, frozen = 0, stick = { x: 0, y: 0 };
@@ -92,24 +93,35 @@ export function createWalk({ $, world, journey, reset, openShop, square, setCurr
     // balls of yarn to kick about
     balls = [['#e8646e', 3, 1.5], ['#5fd0b0', -3.5, -3.5], ['#ffd45e', -1.5, 4.5]].map(([c, x, z]) => ({ obj: deco.yarn(garden, x, z, c, .34), v: new V() }));
 
-    npcs = [
-      [cat({ base: '#e8862f', mark: '#a8521b', kind: 'stripes', size: .85, scarf: '#2f8f7a', plump: 1.14 }), [[-4, 1], [-5, -4], [-2, -5]]],
-      [cat({ base: '#f1e2c8', mark: '#d9772c', kind: 'patches', size: .8, glasses: true }), [[4, -1], [3, -6], [7, -4]]],
-      [cat({ base: '#2f2b33', mark: '#2f2b33', belly: '#d8d2da', size: .7, scarf: '#f0b429' }), [[2, 4], [-4, 6], [1, 8]]],
-    ].map(([obj, path]) => { obj.position.set(path[0][0], 0, path[0][1]); garden.add(obj); return { obj, path, next: 1, rest: 1 + rnd() * 3 }; });
+    friends = [
+      friend({ base: '#e8862f', mark: '#a8521b', kind: 'stripes', scarf: '#2f8f7a' }),
+      friend({ base: '#f1e2c8', mark: '#d9772c', kind: 'patches', glasses: true, scarf: '#c8385a' }),
+      friend({ base: '#2f2b33', mark: '#2f2b33', belly: '#d8d2da', scarf: '#f0b429' }),
+    ];
+    noShadows(garden);
+    friends.forEach((c, i) => { c.position.set(0, 0, 6 + i); shade(c, .5); noShadows(c); garden.add(c); });
 
-    hero = girl(); garden.add(hero);
+    hero = girl(); noShadows(hero); garden.add(hero); shade(hero, .6);
   }
 
   // the kitten wears what it wears in the shop
+  // a soft dot under the feet; real shadows are too much work for a phone out here
+  let dot;
+  function shade(obj, r) {
+    dot ??= paint(64, 64, g => { const f = g.createRadialGradient(32, 32, 0, 32, 32, 32); f.addColorStop(0, 'rgba(0,0,0,.5)'); f.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = f; g.fillRect(0, 0, 64, 64); });
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: dot, transparent: true, depthWrite: false }));
+    s.rotation.x = -Math.PI / 2; s.position.y = .03; obj.add(s); return s;
+  }
+  const noShadows = o => o.traverse(x => x.castShadow = false);
+
   function dressPet() {
     const worn = JSON.stringify(journey().state().worn ?? {});
     if (worn === outfit) return;
     outfit = worn;
     const at = pet?.position.clone();
     if (pet) garden.remove(pet);
-    pet = makePet(JSON.parse(worn)); pet.scale.setScalar(.6); garden.add(pet);
-    pet.position.copy(at ?? hero.position).x += at ? 0 : .9;
+    pet = walkingPet(JSON.parse(worn)); pet.scale.setScalar(.85); noShadows(pet); shade(pet, .45); garden.add(pet);
+    pet.position.copy(at ?? hero.position).z += at ? 0 : 1;
   }
 
   // ---------- the letter game ----------
@@ -121,6 +133,7 @@ export function createWalk({ $, world, journey, reset, openShop, square, setCurr
     rbox(.66, .66, .3, felt('#f0b429', { bumpScale: .25 }), 0, 0, 0, lift, .12);
     for (const s of [1, -1]) { const face = sign(char, .54, .54); face.position.z = s * .161; face.rotation.y = s < 0 ? Math.PI : 0; lift.add(face); }
     deco.halo('#ffd45e', 1.7, .4, lift, 0, 0, -.2);
+    noShadows(g); shade(g, .5);
     let x, z, tries = 0;
     do { const a = rnd() * 6.283, r = 3 + rnd() * 6.5; x = Math.cos(a) * r; z = Math.sin(a) * r; }
     while (++tries < 200 && (solid.some(([sx, sz, sr]) => Math.hypot(x - sx, z - sz) < sr + .9) || used.some(o => Math.hypot(x - o.x, z - o.z) < 2.6) || Math.hypot(x - hero.position.x, z - hero.position.z) < 3));
@@ -215,30 +228,25 @@ export function createWalk({ $, world, journey, reset, openShop, square, setCurr
     hero.userData.walk = jump ? 0 : pace;
     hero.userData.tick(t, false);
 
-    // the kitten trots after her
-    const dx = p.x - pet.position.x, dz = p.z - pet.position.z, far = Math.hypot(dx, dz);
-    let trot = 0;
-    if (far > 1.3) {
-      const step = Math.min(far - 1.3, dt * Math.min(5, far * 1.8));
-      pet.position.x += dx / far * step; pet.position.z += dz / far * step; push(pet.position, .25); trot = Math.min(1, step / dt / 2);
-      turnTo(pet, Math.atan2(dx, dz), Math.min(1, dt * 8));
-    }
-    pet.userData.walk = trot; pet.userData.tick(t, false);
-
-    for (const n of npcs) {
-      let going = 0;
-      if (n.rest > 0) n.rest -= dt;
-      else {
-        const [gx, gz] = n.path[n.next], ex = gx - n.obj.position.x, ez = gz - n.obj.position.z, d = Math.hypot(ex, ez);
-        if (d < .2) { n.next = (n.next + 1) % n.path.length; n.rest = 2 + Math.random() * 4; }
-        else {
-          n.obj.position.x += ex / d * dt * .9; n.obj.position.z += ez / d * dt * .9; push(n.obj.position, .3); going = .7;
-          turnTo(n.obj, Math.atan2(ex, ez), Math.min(1, dt * 5));
-        }
+    // the cats trot after her in a line, the kitten first, along the path she took
+    if (!trail.length || Math.hypot(p.x - trail[0].x, p.z - trail[0].z) > .15) { trail.unshift({ x: p.x, z: p.z }); trail.length = Math.min(trail.length, 80); }
+    [pet, ...friends].forEach((c, i) => {
+      let need = 1.15 + i * 1.05, from = p, to = p;
+      for (const point of trail) {
+        const gap = Math.hypot(point.x - from.x, point.z - from.z);
+        if (gap >= need && gap > 0) { to = { x: from.x + (point.x - from.x) / gap * need, z: from.z + (point.z - from.z) / gap * need }; break; }
+        need -= gap; from = to = point;
       }
-      if (!going && Math.hypot(p.x - n.obj.position.x, p.z - n.obj.position.z) < 2.2) turnTo(n.obj, Math.atan2(p.x - n.obj.position.x, p.z - n.obj.position.z), Math.min(1, dt * 4));
-      n.obj.userData.walk = going; n.obj.userData.tick(t, false);
-    }
+      const dx = to.x - c.position.x, dz = to.z - c.position.z, far = Math.hypot(dx, dz);
+      let going = 0;
+      if (far > .08) {
+        const step = Math.min(far, dt * Math.min(5.5, .8 + far * 4));
+        c.position.x += dx / far * step; c.position.z += dz / far * step; going = Math.min(1, step / Math.max(dt, .001) / 2.5);
+        turnTo(c, Math.atan2(dx, dz), Math.min(1, dt * 10));
+      }
+      c.userData.walk += (going - c.userData.walk) * Math.min(1, dt * 12);
+      c.userData.tick(t);
+    });
 
     for (const b of balls) {
       const q = b.obj.position;
@@ -254,6 +262,7 @@ export function createWalk({ $, world, journey, reset, openShop, square, setCurr
 
     touchLetters(t, dt);
     $('walkShop').hidden = Math.hypot(p.x - SHOP.x, p.z - SHOP.z) > 2.6;
+    $('walkSchool').hidden = Math.hypot(p.x - DOOR.x, p.z - DOOR.z) > 2.2;
 
     // the camera follows from behind, further off on a narrow screen
     const cam = world.camera, far2 = THREE.MathUtils.clamp(3.5 / (Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.aspect), 9, 16);
@@ -296,14 +305,18 @@ export function createWalk({ $, world, journey, reset, openShop, square, setCurr
   addEventListener('blur', () => { keys.clear(); release(); });
   $('walkPlay').onclick = play;
   $('walkShop').onclick = () => openShop();
+  $('walkSchool').onclick = () => openSchool();
+  // should a phone give up on the picture or the code fail, say so instead of standing still
+  addEventListener('error', e => { if (active) $('walkHint').textContent = `Błąd: ${e.message}`; });
+  world.canvas.addEventListener('webglcontextlost', () => { if (active) $('walkHint').textContent = 'Telefonowi zabrakło pamięci na obraz. Zamknij grę i otwórz ją jeszcze raz.'; });
   $('walkExit').onclick = () => square();
 
   function start() {
     reset(); setCurrent(null); sound.hush();
     if (!garden) { build(); hero.position.set(0, 0, 4); }
-    garden.visible = true; dressPet();
+    garden.visible = true; dressPet(); trail.length = 0;
     $('card').hidden = true; $('dock').hidden = true; $('walkUI').hidden = false;
-    $('walkPlay').hidden = false; $('walkPlay').textContent = '🔤 Złap literki'; $('walkShop').hidden = true;
+    $('walkPlay').hidden = false; $('walkPlay').textContent = '🔤 Złap literki'; $('walkShop').hidden = true; $('walkSchool').hidden = true;
     hud('Spacer po Catlandii'); $('walkHint').textContent = matchMedia('(pointer: coarse)').matches ? 'Chodź gałką. Pomarańczowy guzik to skok.' : 'Chodź klawiszami WASD albo klikaj na trawie. Spacja to skok.';
     active = true; world.roam(update);
   }

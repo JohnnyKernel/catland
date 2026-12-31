@@ -146,6 +146,9 @@ button{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webk
 .patch>i{display:block;width:70%;height:6px;border-radius:3px;background:rgba(45,26,62,.18);overflow:hidden}.patch>i i{display:block;height:100%;background:#c8385a}
 .x{position:sticky;top:0;z-index:2;display:block;margin:0 0 0 auto;width:48px;height:48px;min-height:48px;padding:0;flex:none;border-radius:50%;background:#ffc04d;color:#2d1800;font-size:1.3rem;box-shadow:0 3px 8px rgba(0,0,0,.45)}
 #journey .x{align-self:flex-end}
+#shut{position:absolute;top:-10px;right:-6px;z-index:2;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;background:#ffc04d;color:#2d1800;font-size:1.1rem;box-shadow:0 3px 8px rgba(0,0,0,.45)}
+#shut[hidden]{display:none}
+@media(orientation:landscape) and (max-height:520px){#shut{top:2px;right:2px}}
 </style>
 </head>
 <body>
@@ -155,11 +158,11 @@ button{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webk
   <div><button id="start" class="lamp" disabled>Wczytuję…</button></div>
 </div>
 <div id="bar" hidden><button id="hud" aria-label="Mój postęp"></button><button id="shopBtn" aria-label="Cat Shop" title="Cat Shop">🐱</button><button id="home" aria-label="Plac" title="Plac">🏠</button><button id="forParents" aria-label="Dla rodzica" title="Dla rodzica">👪</button><button id="sound">🔊</button></div>
-<div id="card" class="panel" hidden><small id="who"></small><button id="again" aria-label="Przeczytaj pytanie" title="Przeczytaj pytanie">🔊</button><p id="text"></p><div id="show"></div><div id="track" hidden><i></i></div></div>
+<div id="card" class="panel" hidden><button id="shut" hidden aria-label="Zamknij">✕</button><small id="who"></small><button id="again" aria-label="Przeczytaj pytanie" title="Przeczytaj pytanie">🔊</button><p id="text"></p><div id="show"></div><div id="track" hidden><i></i></div></div>
 <div id="dock" class="panel" hidden><div id="note" role="status"></div><div id="wait" hidden></div><div class="row" id="choices"></div><div class="row" id="actions"></div></div>
 <div id="walkUI" hidden>
   <div id="walkCard" class="panel"><div id="walkText"></div><div id="walkHint"></div></div>
-  <div id="walkRow"><button id="walkPlay" class="lamp"></button><button id="walkShop" class="lamp">🐱 Wejdź do sklepu</button><button id="walkExit" class="quiet">Wróć</button></div>
+  <div id="walkRow"><button id="walkPlay" class="lamp"></button><button id="walkShop" class="lamp">🐱 Wejdź do sklepu</button><button id="walkSchool" class="lamp">🏫 Wejdź do szkoły</button><button id="walkExit" class="quiet">Wróć</button></div>
   <div id="stick" role="application" aria-label="Gałka do chodzenia"><i></i></div>
   <button id="jump" aria-label="Skok">⤒</button>
 </div>

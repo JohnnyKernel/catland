@@ -61,7 +61,7 @@ export async function createProgram(ui) {
   const placesStarted = () => Object.keys(PLACES).filter(p => data.tasks.some(t => t.place === p && done(t))).length;
 
   function open(g) {
-    ui.reset(); ui.setCurrent(null); ui.go('square');
+    ui.reset(); ui.setCurrent(null); ui.go('square'); dispatchEvent(new Event('menuscreen'));
     ui.speak('map');
     ui.buttons('choices', Object.entries(ALL).filter(([key]) => of(g, key).length).map(([key, p]) =>
       [`${p.name}${p.subject ? ': ' + p.subject : ''}  ${count(of(g, key))}`, () => visit(g, key), 'opt']));

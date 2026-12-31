@@ -179,6 +179,16 @@ export function createWorld(host, total) {
     for (const [x, c] of [[-.55, '#f0b429'], [.05, '#5fb4d9']]) ring(.3, .04, c, x, .06, .2, g).rotation.x = Math.PI / 2;
   });
 
+  theme('szkola', 'KLASA', '#d9b48a', '#8c3f5c', { base: '#f1e2c8', mark: '#d9772c', kind: 'patches', glasses: true }, g => {
+    rbox(2.6, 1.35, .1, felt('#8c5c36'), 0, 1.55, -1.7, g); rbox(2.4, 1.15, .1, felt('#2f5d4a'), 0, 1.55, -1.66, g);
+    const chalk = sign('Aa Bb Cc  1 2 3', 2, .42, '#2f5d4a', '#f6f2ea'); chalk.position.set(0, 1.7, -1.6); g.add(chalk);
+    for (const x of [-.75, .75]) {
+      rbox(.95, .08, .6, felt('#c9a06a'), x, .62, .5, g);
+      for (const s of [-.38, .38]) rbox(.08, .6, .45, felt('#7a5236'), x + s, .3, .5, g);
+      rbox(.34, .05, .26, felt(x < 0 ? '#5a6fb5' : '#c8385a'), x, .69, .5, g);
+    }
+  });
+
   // ---------- things that tasks move ----------
   const props = new THREE.Group(); scene.add(props);
   let items = [];
@@ -314,7 +324,9 @@ export function createWorld(host, total) {
     canvas: renderer.domElement, spot, put, move, clearProps, pick, wear, scratch, scene, camera,
     // hands the camera to the walk, and takes it back; either way without a long glide between them
     roam(fn) {
-      roaming = fn; frame();
+      roaming = fn;
+      renderer.setPixelRatio(Math.min(devicePixelRatio, fn ? 1.5 : 2));   // the garden is the heaviest scene
+      frame();
       if (fn) { const r = fn(0, time); camera.position.copy(r.position); look.copy(r.look); }
       else { camera.position.copy(goalCam); look.copy(goalLook); }
     },

@@ -26,6 +26,8 @@ load();
 cloud.onAdopt(load);
 const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch {} cloud.changed(); };
 
+let beside = false;                               // a menu screen closes by touching next to it
+addEventListener('menuscreen', () => beside = true);
 let lines, world, program, reading, journey, shop, walk, step = null, turn = 0, current = null;
 
 // ---------- screen ----------
@@ -251,7 +253,7 @@ function swap(blocks, word) {
 const solvedIn = place => TASKS[place].filter(t => S.done[t.id]).length;
 const solvedAll = () => solvedIn('targ') + solvedIn('lib');
 
-function reset() { walk?.stop(); turn++; step = {}; journey.progress(); $('win').hidden = true; world.clearProps(); note(''); $('show').textContent = ''; buttons('choices', []); buttons('actions', []); }
+function reset() { beside = false; $('shut').hidden = false; walk?.stop(); turn++; step = {}; journey.progress(); $('win').hidden = true; world.clearProps(); note(''); $('show').textContent = ''; buttons('choices', []); buttons('actions', []); }
 const lanterns = () => Math.min(8, Math.max(solvedAll(), program.placesStarted()));
 
 const library = createLibrary({
@@ -259,7 +261,7 @@ const library = createLibrary({
   prev: $('pagePrev'), next: $('pageNext'), back: $('libBack'), onOpen: () => sound.hush(),
 });
 function square(line = 'map') {
-  reset(); current = null; shop.dressUp();
+  reset(); current = null; shop.dressUp(); $('shut').hidden = true;
   $('card').hidden = false; $('dock').hidden = false;
   speak(line); journey.hud();
   homeMenu($('choices'), {
@@ -270,6 +272,17 @@ function square(line = 'map') {
   go('square');
 }
 
+// the classroom behind the school door in the garden
+function school() {
+  reset(); current = null; beside = true; sound.hush();
+  $('card').hidden = false; $('dock').hidden = false; $('again').hidden = true;
+  $('who').textContent = 'Szkoła'; $('text').textContent = 'Do której klasy idziemy?';
+  world.dress('szkola');
+  buttons('choices', program.classes.map((name, g) => [name, () => program.open(g), 'lamp']));
+  buttons('actions', [['▶ Ucz się dalej', carryOn, 'lamp big'], ['Wróć do ogrodu', () => walk.start(), 'quiet']]);
+  go('stage');
+}
+
 // the big button: back to where the child was last learning
 function carryOn() {
   const last = S.last;
@@ -277,7 +290,7 @@ function carryOn() {
   program.visit(last.g, last.key);
 }
 function firstDay() {
-  reset(); current = null;
+  reset(); current = null; beside = true;
   speak('map');
   buttons('choices', [
     [`Rybny Targ  ${solvedIn('targ')}/4`, () => enter('targ'), solvedIn('targ') < 4 ? 'lamp' : 'tile'],
@@ -344,7 +357,7 @@ async function start() {
     world = createWorld($('view'), 8);
     shop = createShop({ $, journey, save, note, buttons, go, reset, layout, square, turn: () => turn, world: () => world, setCurrent: c => current = c });
     shop.dressUp();
-    walk = createWalk({ $, world, journey: () => journey, reset, openShop: () => shop.open(), square: () => square(), setCurrent: c => current = c });
+    walk = createWalk({ $, world, journey: () => journey, reset, openShop: () => shop.open(), openSchool: school, square: () => square(), setCurrent: c => current = c });
   } catch (e) {
     console.error(e); $('start').textContent = 'Nie udało się wczytać gry'; return;
   }
@@ -370,6 +383,9 @@ async function start() {
   soundLabel();
   $('sound').onclick = () => { S.muted = !S.muted; sound.setMuted(S.muted); soundLabel(); save(); };
   $('home').onclick = () => square();
+  $('shut').onclick = () => square();
+  world.canvas.addEventListener('click', () => { if (beside) square(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !$('shut').hidden && !$('card').hidden && ['parents', 'library', 'journey', 'win'].every(id => $(id).hidden)) square(); });
   $('shopBtn').onclick = () => { $('win').hidden = true; $('parents').hidden = true; shop.open(); };
   $('forParents').onclick = () => { report(); cloudPanel(); $('reset').textContent = 'Zacznij od nowa'; delete $('reset').dataset.sure; $('parents').hidden = false; };
   $('close').onclick = () => $('parents').hidden = true;

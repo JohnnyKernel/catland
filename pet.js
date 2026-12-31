@@ -55,7 +55,7 @@ export const ITEMS = [
   { id: 'yarn', slot: 'toy', name: 'Kłębek włóczki', price: 15 },
   { id: 'pillow', slot: 'bed', name: 'Miękka poduszka', price: 40 },
 ];
-const COATS = {
+export const COATS = {
   grey: { base: '#9a9ab0', mark: '#6a6a86', kind: 'stripes' },
   ginger: { base: '#e8862f', mark: '#a8521b', kind: 'stripes' },
   black: { base: '#2f2b33', mark: '#2f2b33', belly: '#d8d2da' },
@@ -328,14 +328,15 @@ export function makeToys(worn) {
 
 // Pictures for the shop: each thing photographed once, on a grey cat where it is worn.
 const pictures = {};
-export function thumbnails() {
-  if (Object.keys(pictures).length) return pictures;
+export function thumbnails(only) {
+  const wanted = ITEMS.filter(i => (!only || i.id === only) && !pictures[i.id]);
+  if (!wanted.length) return pictures;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setSize(128, 128);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   // centre height, how much of the picture it fills, how far the camera looks down
   const frame = { hat: [1.62, 1.35, .12], face: [1.3, 1.15, .05], neck: [1.05, 1.35, .1], coat: [.95, 2.05, .15], suit: [1.08, 2.35, .12] };
-  for (const item of ITEMS) {
+  for (const item of wanted) {
     const scene = new THREE.Scene(), worn = { [item.slot]: item.id };
     scene.add(new THREE.HemisphereLight('#ffffff', '#6a5a7a', 1.7));
     const sun = new THREE.DirectionalLight('#ffe3bd', 1.8); sun.position.set(-2, 3, 4); scene.add(sun);

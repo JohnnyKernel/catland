@@ -26,7 +26,7 @@ export function createShop(ui) {
   const games = createGames(ui, { back: () => open(), show: dressUp, prize: PRIZE, paid: PAID_GAMES });
 
   function open(message = '') {
-    ui.reset(); ui.setCurrent(null); sound.hush();
+    ui.reset(); ui.setCurrent(null); sound.hush(); dispatchEvent(new Event('menuscreen'));
     const j = data(), stars = ui.journey.stars();
     dressUp(); ui.world().dress('shop'); ui.go('shop');
     ui.$('who').textContent = 'Cat Shop'; ui.$('text').textContent = 'Rzeczy dla Twojego kota.';

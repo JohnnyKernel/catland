@@ -37,7 +37,7 @@ export function homeMenu(el, { classes, openClass, carryOn, walk, shop, reading,
   make(patches, 'patch plum', `${ICONS.library}<span>Lektury</span>`, library);
   make(patches, 'patch amber', `${ICONS.first}<span>Dzień 1 · ${solved}/8</span>`, first, `Pierwszy dzień, ${solved} z 8`);
   if (event) make(patches, 'patch cream',
-    `<img alt="" src="${thumbnails()[event.suit]}"><span>${event.won ? 'Kostium zdobyty!' : event.name}</span>${event.won ? '' : `<i><i style="width:${event.xp / event.goal * 100}%"></i></i>`}`,
+    `<img alt="" src="${thumbnails(event.suit)[event.suit]}"><span>${event.won ? 'Kostium zdobyty!' : event.name}</span>${event.won ? '' : `<i><i style="width:${event.xp / event.goal * 100}%"></i></i>`}`,
     shop, event.won ? `${event.name}: kostium wygrany` : `${event.name}: ${event.xp} z ${event.goal} XP`);
 }
 
