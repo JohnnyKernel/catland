@@ -65,3 +65,32 @@ export function makeToys(worn) {
   if (worn.bed === 'pillow') rbox(1.3, .14, 1, felt('#7a5aa8'), 0, .03, .05, g, .07);
   return g;
 }
+
+// Pictures for the shop: each thing photographed once, on a grey cat where it is worn.
+const pictures = {};
+export function thumbnails() {
+  if (Object.keys(pictures).length) return pictures;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setSize(128, 128);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  // centre height, how much of the picture it fills, how far the camera looks down
+  const frame = { hat: [1.55, 1.15, .12], face: [1.3, 1.15, .05], neck: [1.05, 1.35, .1], coat: [.95, 2.05, .15] };
+  for (const item of ITEMS) {
+    const scene = new THREE.Scene(), worn = { [item.slot]: item.id };
+    scene.add(new THREE.HemisphereLight('#ffffff', '#6a5a7a', 1.7));
+    const sun = new THREE.DirectionalLight('#ffe3bd', 1.8); sun.position.set(-2, 3, 4); scene.add(sun);
+    const thing = item.slot === 'post' ? makePost() : item.slot === 'toy' || item.slot === 'bed' ? makeToys(worn) : makePet(worn);
+    scene.add(thing);
+    let [y, size, down] = frame[item.slot] ?? [], x = 0, z = 0;
+    if (size === undefined) {
+      const box = new THREE.Box3().setFromObject(thing), middle = box.getCenter(new THREE.Vector3()), wide = box.getSize(new THREE.Vector3());
+      ({ x, y, z } = middle); size = Math.max(wide.x, wide.y, wide.z) * 1.15; down = item.slot === 'post' ? .15 : .6;
+    }
+    const camera = new THREE.PerspectiveCamera(30, 1, .05, 50), far = size / 2 / Math.tan(Math.PI / 12);
+    camera.position.set(x + far * .2, y + Math.sin(down) * far, z + Math.cos(down) * far); camera.lookAt(x, y, z);
+    renderer.render(scene, camera);
+    pictures[item.id] = renderer.domElement.toDataURL();
+  }
+  renderer.dispose(); renderer.forceContextLoss();
+  return pictures;
+}

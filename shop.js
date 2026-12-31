@@ -1,6 +1,6 @@
 // Cat Shop: coins earned by learning become things for the child's cat. And the scratching game.
 import * as sound from './sound.js';
-import { ITEMS } from './pet.js';
+import { ITEMS, thumbnails } from './pet.js';
 
 const COIN = '<i class="coin"></i>';
 const SCRATCHES = 30, PRIZE = 5, PAID_GAMES = 3;
@@ -19,10 +19,11 @@ export function createShop(ui) {
     ui.$('show').innerHTML = `${COIN} ${j.coins} &nbsp; ⭐ ${stars}`;
     ui.note(message, 'good');
     const keys = ui.buttons('choices', ITEMS.map(item => [item.name, () => tap(item), 'opt item']));
+    const pictures = thumbnails();
     ITEMS.forEach((item, i) => {
       const owned = j.owned[item.id], on = j.worn[item.slot] === item.id, locked = !owned && stars < (item.stars ?? 0);
       const tail = on ? '✔ założone' : owned ? 'załóż' : locked ? `od ${item.stars} ⭐` : asked === item.id ? `kupić? ${COIN} ${item.price}` : `${COIN} ${item.price}`;
-      keys[i].innerHTML = `<span>${item.name}</span><b>${tail}</b>`;
+      keys[i].innerHTML = `<img src="${pictures[item.id]}" alt=""><span>${item.name}</span><b>${tail}</b>`;
       if (on) keys[i].classList.add('won');
       if (locked || (!owned && j.coins < item.price)) keys[i].classList.add('poor');
     });
