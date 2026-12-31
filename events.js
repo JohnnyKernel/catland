@@ -1,12 +1,22 @@
-// Holiday events: while one is on, earning XP wins that holiday's costume, to keep for good.
+// Events: there is always one on. Earning XP during it wins its costume, to keep for good.
+// Where two overlap (Easter in spring), the one higher on the list counts.
 export const GOAL = 100;
 export const EVENTS = [
   { id: 'newyear', suit: 's-newyear', name: 'Nowy Rok', icon: '🎆', from: [12, 27], to: [1, 6] },
-  { id: 'love', suit: 's-love', name: 'Walentynki', icon: '💘', from: [2, 7], to: [2, 14] },
+  { id: 'love', suit: 's-love', name: 'Walentynki', icon: '💘', from: [2, 1], to: [2, 14] },
   { id: 'easter', suit: 's-easter', name: 'Wielkanoc', icon: '🐣' },
   { id: 'children', suit: 's-hero', name: 'Dzień Dziecka', icon: '🦸', from: [5, 25], to: [6, 7] },
   { id: 'halloween', suit: 's-pumpkin', name: 'Halloween', icon: '🎃', from: [10, 20], to: [11, 2] },
   { id: 'xmas', suit: 's-santa', name: 'Święta', icon: '🎄', from: [12, 1], to: [12, 26] },
+  { id: 'winter', suit: 's-winter', name: 'Zima', icon: '⛄', from: [1, 7], to: [1, 31] },
+  { id: 'carnival', suit: 's-carnival', name: 'Karnawał', icon: '🎭', from: [2, 15], to: [3, 0] },   // day 0 of March: the end of February
+  { id: 'spring', suit: 's-spring', name: 'Wiosna', icon: '🌷', from: [3, 1], to: [4, 30] },
+  { id: 'may', suit: 's-ladybug', name: 'Majówka', icon: '🐞', from: [5, 1], to: [5, 24] },
+  { id: 'summer', suit: 's-summer', name: 'Wakacje', icon: '🏖️', from: [6, 8], to: [7, 31] },
+  { id: 'stars', suit: 's-space', name: 'Spadające gwiazdy', icon: '🚀', from: [8, 1], to: [8, 31] },
+  { id: 'school', suit: 's-school', name: 'Powrót do szkoły', icon: '🎒', from: [9, 1], to: [9, 30] },
+  { id: 'autumn', suit: 's-autumn', name: 'Jesień', icon: '🍂', from: [10, 1], to: [10, 19] },
+  { id: 'free', suit: 's-flag', name: 'Święto Niepodległości', icon: '🇵🇱', from: [11, 3], to: [11, 30] },
 ];
 
 // Easter Sunday of a year (the usual Gregorian reckoning)

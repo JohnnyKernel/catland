@@ -11,6 +11,15 @@ export const ITEMS = [
   { id: 's-hero', slot: 'suit', name: 'Kostium superbohatera' },
   { id: 's-pumpkin', slot: 'suit', name: 'Kostium dyni' },
   { id: 's-santa', slot: 'suit', name: 'Kostium Mikołaja' },
+  { id: 's-winter', slot: 'suit', name: 'Kostium zimowy' },
+  { id: 's-carnival', slot: 'suit', name: 'Kostium klauna' },
+  { id: 's-spring', slot: 'suit', name: 'Kostium wiosenny' },
+  { id: 's-ladybug', slot: 'suit', name: 'Kostium biedronki' },
+  { id: 's-summer', slot: 'suit', name: 'Kostium plażowy' },
+  { id: 's-space', slot: 'suit', name: 'Kostium astronauty' },
+  { id: 's-school', slot: 'suit', name: 'Kostium prymusa' },
+  { id: 's-autumn', slot: 'suit', name: 'Kostium jesienny' },
+  { id: 's-flag', slot: 'suit', name: 'Kostium biało-czerwony' },
   { id: 'post', slot: 'post', name: 'Drapak', price: 30 },
   { id: 'party', slot: 'hat', name: 'Czapka urodzinowa', price: 20 },
   { id: 'straw', slot: 'hat', name: 'Słomkowy kapelusz', price: 35 },
@@ -62,6 +71,75 @@ function dress(suit, head, body, gold) {
     const cloth = felt(colour).clone(); cloth.side = THREE.DoubleSide;
     mesh(new THREE.CylinderGeometry(.4, .8, .9, 32, 1, true, Math.PI * .5, Math.PI), cloth, 0, .55, -.08, body);
   };
+  const flower = (colour, x, y, z, parent) => {
+    for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; ball(.05, felt(colour), x + Math.cos(a) * .055, y + Math.sin(a) * .055, z, parent); }
+    ball(.038, felt('#ffd45e'), x, y, z + .03, parent);
+  };
+  if (suit === 's-winter') {
+    jumper('#6fb4e0', '#f7f4ef');
+    ball(.34, felt('#c92f3d'), 0, .34, -.02, head, 1.15, .72, 1.05);
+    mesh(new THREE.TorusGeometry(.36, .065, 12, 36), felt('#f7f4ef'), 0, .33, -.02, head).rotation.x = Math.PI / 2;
+    ball(.12, felt('#f7f4ef'), 0, .64, -.02, head);
+    mesh(new THREE.TorusGeometry(.27, .085, 12, 36), felt('#c92f3d'), 0, .97, .02, body).rotation.x = Math.PI / 2;
+    rbox(.14, .4, .07, felt('#c92f3d'), .16, .74, .5, body, .03);
+    [[-.7, 1.5], [.72, 1.25], [-.62, .9], [.6, 1.85], [-.55, 1.95]].forEach(([x, y]) => ball(.035, gloss('#ffffff'), x, y, .1, body));
+  }
+  if (suit === 's-carnival') {
+    jumper('#8a4fc8', '#ffd45e');
+    for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; ball(.11, felt(i % 2 ? '#f7f4ef' : '#ff6b8a'), Math.sin(a) * .3, .99, Math.cos(a) * .3, body, 1, .6, 1); }
+    cone(.24, .52, felt('#3fa56a'), .66, head);
+    ball(.08, felt('#ffd45e'), 0, .95, 0, head);
+    for (const [y, z] of [[.55, .2], [.72, .14]]) ball(.045, felt('#ff6b8a'), 0, y, z, head);
+    ball(.085, gloss('#e8303c'), 0, -.08, .52, head);
+  }
+  if (suit === 's-spring') {
+    jumper('#8fd08a', '#f7f4ef');
+    for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; flower(['#ff8fb8', '#f7f4ef', '#b49aff'][i % 3], Math.sin(a) * .33, .38 + Math.cos(a) * .02, Math.cos(a) * .3, head); }
+    for (const s of [-1, 1]) ball(.14, felt('#ffb02e'), .72 + s * .1, 1.45, .1, body, .9, 1.2, .2).rotation.z = s * -.5;
+    ball(.03, felt('#26202b'), .72, 1.44, .12, body, 1, 4, 1);
+  }
+  if (suit === 's-ladybug') {
+    jumper('#d8303c', '#26202b');
+    for (const [x, y] of [[-.25, .58], [.25, .58], [0, .74], [-.17, .87], [.17, .87]]) ball(.07, felt('#26202b'), x, y, .55 - (y - .58) * .62, body, 1, 1, .4);
+    for (const s of [-1, 1]) { cyl(.018, .018, .34, felt('#26202b'), s * .17, .55, 0, head, 8).rotation.z = s * -.35; ball(.07, felt('#26202b'), s * .23, .73, 0, head); }
+  }
+  if (suit === 's-summer') {
+    const ring = mesh(new THREE.TorusGeometry(.56, .14, 16, 48), gloss('#ffd45e'), 0, .5, 0, body); ring.rotation.x = Math.PI / 2;
+    for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; ball(.075, felt('#e8545c'), Math.sin(a) * .62, .59, Math.cos(a) * .62, body, 1, .6, 1); }
+    cyl(.5, .5, .04, felt('#f2dca0'), 0, .42, 0, head, 32); cyl(.25, .3, .2, felt('#f2dca0'), 0, .52, 0, head, 32); cyl(.305, .305, .06, felt('#2f8fd8'), 0, .46, 0, head, 32);
+    for (const s of [-1, 1]) rbox(.24, .17, .05, gloss('#141018'), s * .17, .06, .49, head, .03);
+    rbox(.12, .025, .03, gloss('#141018'), 0, .11, .5, head, .01);
+  }
+  if (suit === 's-space') {
+    jumper('#e9edf5', '#3f7dd5');
+    rbox(.24, .16, .06, felt('#3f7dd5'), 0, .7, .52, body, .02);
+    ['#e8545c', '#ffd45e', '#3fa56a'].forEach((c, i) => ball(.028, gloss(c), -.06 + i * .06, .7, .56, body));
+    const glass = gloss('#cfeaff').clone(); glass.transparent = true; glass.opacity = .24; glass.depthWrite = false;
+    ball(.68, glass, 0, .05, 0, head);
+    mesh(new THREE.TorusGeometry(.42, .07, 12, 40), felt('#e9edf5'), 0, -.47, 0, head).rotation.x = Math.PI / 2;
+    cyl(.015, .015, .22, felt('#3f7dd5'), 0, .8, 0, head, 8); ball(.06, gloss('#e8545c'), 0, .94, 0, head);
+  }
+  if (suit === 's-school') {
+    jumper('#2b3a68', '#f7f4ef');
+    cone(.075, .34, felt('#d8404f'), 0, body).position.set(0, .78, .52); body.children.at(-1).rotation.set(-.55, 0, Math.PI);
+    cyl(.22, .25, .14, felt('#26202b'), 0, .44, 0, head, 32);
+    rbox(.66, .05, .66, felt('#26202b'), 0, .54, 0, head, .02).rotation.y = .5;
+    cyl(.012, .012, .22, gold, .3, .44, .16, head, 8); ball(.055, gold, .3, .32, .16, head);
+    rbox(.62, .6, .26, felt('#3fa56a'), 0, .62, -.56, body, .1);
+    for (const s of [-1, 1]) rbox(.09, .4, .05, felt('#2c7a4c'), s * .3, .74, .34, body, .02);
+  }
+  if (suit === 's-autumn') {
+    jumper('#c96a2a', '#6a3d1f');
+    [['#e8862f', -.24, .4, .1, .6], ['#ffc23a', 0, .47, .14, 0], ['#a8421c', .24, .4, .1, -.6], ['#d8601f', .1, .44, -.14, -.3]]
+      .forEach(([c, x, y, z, turn]) => ball(.17, felt(c), x, y, z, head, .7, 1.25, .25).rotation.z = turn);
+    ball(.1, felt('#8a5a30'), .14, .7, .5, body, 1, 1.15, .7); ball(.11, felt('#5a3a1f'), .14, .8, .5, body, 1, .55, .75);
+  }
+  if (suit === 's-flag') {
+    jumper('#f7f4ef', '#d4213d');
+    [[.14, '#d4213d'], [.095, '#f7f4ef'], [.05, '#d4213d']].forEach(([r, c], i) => cyl(r, r, .03, felt(c), -.16, .74, .49 + i * .022, body, 28).rotation.x = Math.PI / 2);
+    cyl(.022, .022, 1.1, felt('#8a5a30'), .68, .75, .25, body, 8);
+    rbox(.42, .14, .03, felt('#f7f4ef'), .9, 1.23, .25, body, .005); rbox(.42, .14, .03, felt('#d4213d'), .9, 1.09, .25, body, .005);
+  }
   if (suit === 's-santa') {
     jumper('#c92f3d', '#f7f4ef');
     for (const y of [.58, .74]) ball(.05, felt('#26202b'), 0, y, .57 - (y - .58) * .8, body);

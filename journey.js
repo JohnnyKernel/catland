@@ -24,7 +24,8 @@ export function createJourney(ctx) {
     const today = day();
     // the fish of the first version are coins now
     if (j.fish !== undefined) { j.coins = j.fish; delete j.fish; }
-    j.owned ??= {}; j.worn ??= {};
+    j.owned ??= {}; j.worn ??= {}; j.events ??= {};
+    if (j.event) { j.events[j.event.key] = j.event.xp; delete j.event; }
     if (j.quests?.day !== today) j.quests = { day: today, xp: 0, lessons: 0, combo: 0, paid: {} };
     // days without the goal: each one eats a freeze, or the streak is over
     if (j.streak && j.last && gap(j.last, today) > 1) {
@@ -73,9 +74,8 @@ export function createJourney(ctx) {
   function holiday(j, xp) {
     const e = active();
     if (!e) return;
-    if (j.event?.key !== e.key) j.event = { key: e.key, xp: 0 };
-    j.event.xp += xp;
-    if (j.event.xp < GOAL || j.owned[e.suit]) return;
+    j.events[e.key] = (j.events[e.key] ?? 0) + xp;
+    if (j.events[e.key] < GOAL || j.owned[e.suit]) return;
     j.owned[e.suit] = true; j.worn.suit = e.suit;
     setTimeout(() => flash(`${e.icon} Wygrany kostium: ${e.name}! Zobacz w Cat Shop.`), 1500);
   }

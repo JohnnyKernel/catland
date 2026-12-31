@@ -11,7 +11,7 @@ export function createShop(ui) {
   const data = () => ui.journey.state();
   const dressUp = () => ui.world().wear(data().worn);
   const eventOf = item => EVENTS.find(e => e.suit === item.id);
-  const eventXp = (j, e) => Math.min(GOAL, j.event?.key === e.key ? j.event.xp : 0);
+  const eventXp = (j, e) => Math.min(GOAL, j.events?.[e.key] ?? 0);
   // the running event first, then the shop's own things, then the costumes of other holidays
   function shelf() {
     const now = active(), rank = item => item.slot !== 'suit' ? 1 : now?.suit === item.id ? 0 : 2;
