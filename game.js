@@ -18,6 +18,7 @@ const SAVE = 'catland-v1';
 const fresh = () => ({ done: {}, tries: {}, muted: false });
 let S = fresh();
 const load = () => { try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(SAVE))); } catch {} };
+await cloud.fromLink();
 await cloud.sync();
 load();
 cloud.onAdopt(load);

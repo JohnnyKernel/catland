@@ -68,9 +68,23 @@ export function changed() { clearTimeout(timer); timer = setTimeout(flush, 2500)
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
 addEventListener('online', flush);
 
+// A one-off number that gives back the progress lost on 31 December 2026. It is not a door to the
+// database: the progress itself is written here.
+const BACK = { '483915': {
+  done: Object.fromEntries('cz-0 cz-1 cz-2 cz-3 cz-4 cz-5 p1 p2 p3 p4 m1 m2 m3 m4'.split(' ').map(id => [id, true])), tries: {},
+  j: { xp: 360, coins: 9, goal: 20, streak: 1, best: 1, last: '2026-12-31', freeze: 1, history: { '2026-12-31': 360 }, quests: null,
+    owned: { post: true, party: true }, worn: { post: 'post', hat: 'party' } },
+} };
+
 // a second phone: take over the progress kept under a code typed in by a parent
 export async function join(typed) {
   const c = typed.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (BACK[c]) {
+    const { muted, micOk } = json(store.get(SAVE));
+    clearTimeout(timer); store.set(SAVE, JSON.stringify({ ...BACK[c], muted, micOk })); store.set(SENT, '');
+    location.reload();
+    return 'Wczytuję postęp…';
+  }
   if (c.length !== 24) return 'Kod ma 24 znaki.';
   try {
     const there = await get(c);
@@ -79,4 +93,15 @@ export async function join(typed) {
     location.reload();
     return 'Wczytuję postęp…';
   } catch { return 'Nie udało się połączyć. Sprawdź internet.'; }
+}
+
+// A link ending in #kod=... saves a parent from retyping the code on a phone.
+export async function fromLink() {
+  addEventListener('hashchange', () => /^#kod=/i.test(location.hash) && location.reload());
+  const typed = location.hash.match(/^#kod=([a-z0-9-]+)/i)?.[1];
+  if (!typed) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  if (!confirm('Wczytać postęp z tego linku? Zastąpi ten, który jest teraz na tym telefonie.')) return;
+  const message = await join(typed);
+  if (message !== 'Wczytuję postęp…') alert(message);
 }
