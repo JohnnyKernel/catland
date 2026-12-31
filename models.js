@@ -7,18 +7,23 @@ let parts = null;
 export async function loadModels() {
   if (parts) return true;
   try {
-    const answer = await fetch('./models.bin');
-    if (!answer.ok) return false;
+    const [cats, land] = await Promise.all([read('./models.bin'), read('./scenery.bin').catch(() => [])]);
+    if (!cats.length) return false;
+    parts = cats.concat(land);
+    return true;
+  } catch { return false; }
+}
+async function read(url) {
+    const answer = await fetch(url);
+    if (!answer.ok) return [];
     const file = await answer.arrayBuffer(), size = new DataView(file).getUint32(0, true), start = 4 + size;
-    parts = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 4, size))).map(p => ({
+    return JSON.parse(new TextDecoder().decode(new Uint8Array(file, 4, size))).map(p => ({
       ...p,
       position: new Float32Array(file, start + p.pos, p.verts * 3),
       normal: new Int8Array(file, start + p.nor, p.verts * 3),
       paint: new Uint8Array(file, start + p.col, p.verts * 3),
       index: new Uint16Array(file, start + p.idx, p.tris * 3),
     }));
-    return true;
-  } catch { return false; }
 }
 export const loaded = () => !!parts;
 
@@ -49,6 +54,19 @@ function geometry(p, coat) {
   g.setAttribute('color', new THREE.BufferAttribute(colour, 3));
   g.setIndex(new THREE.BufferAttribute(p.index, 1));
   made.set(key, g);
+  return g;
+}
+
+// buildings and plants: fixed colours, leaves seen from both sides, windows that shine
+const stonework = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .86, side: THREE.DoubleSide });
+const shining = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide });
+export const has = name => !!parts?.some(p => p.model === name);
+export function prop(name) {
+  const g = new THREE.Group();
+  for (const p of parts.filter(p => p.model === name)) {
+    const m = new THREE.Mesh(geometry(p, null), p.name === 'glow' ? shining : stonework);
+    m.castShadow = p.name !== 'glow'; m.receiveShadow = true; g.add(m);
+  }
   return g;
 }
 

@@ -3,6 +3,7 @@
 import * as THREE from './lib/three.module.js';
 import { felt, gloss, glow, mesh, ball, cyl, rbox, sign, rnd, fish } from './toys.js';
 import * as deco from './decor.js';
+import { has } from './models.js';
 
 export const RIM = 30, FAR = 21;
 const PADS = [[-1.75, 1], [0, 1], [1.75, 1]];
@@ -20,7 +21,11 @@ const live = (parent, x, y, z) => { const g = group(parent, x, y, z); g.userData
 const cone = (r, h, mat, x, y, z, parent, n = 12) => mesh(new THREE.ConeGeometry(r, h, n), mat, x, y, z, parent);
 const ring = (r, t, mat, x, y, z, parent) => { const m = mesh(new THREE.TorusGeometry(r, t, 8, 40), mat, x, y, z, parent); m.rotation.x = Math.PI / 2; return m; };
 
+// the Blender building of a place, with its shadow; false where the models did not arrive
+const stand = (g, name, x, z, r, size = 1) => { if (!has(name)) return false; deco.place(g, name, x, 0, z, size); deco.shadow(g, x, z, r); return true; };
+
 function pine(parent, x, z, s) {
+  if (stand(parent, 'pine', x, z, .9 * s, s)) return;
   cyl(.12 * s, .16 * s, .6 * s, felt('#6b4a32'), x, .3 * s, z, parent, 7);
   cone(.8 * s, 1.3 * s, felt('#2f6a55'), x, 1.1 * s, z, parent, 9); cone(.6 * s, 1.1 * s, felt('#3f8a6a'), x, 1.8 * s, z, parent, 9);
 }
@@ -29,23 +34,24 @@ function pine(parent, x, z, s) {
 const BUILD = {
   sad(g, solid, moving) {
     for (const [x, z, s] of [[0, -3.6, 1.7], [-3.4, -2.4, 1.15], [3.4, -2.4, 1.2]]) {
-      deco.tree(g, x, z, s, moving, '#4f9a5a'); solid(x, z, .5 * s);
-      for (let i = 0; i < 9; i++) ball(.12 * s, gloss('#d9373f'), x + (rnd() - .5) * 1.1 * s, (1.5 + rnd() * .8) * s, z + .62 * s + rnd() * .1, g);
+      deco.tree(g, x, z, s, moving, has('apple_crown') ? 'apple' : '#4f9a5a'); solid(x, z, .5 * s);
+      if (!has('apple_crown')) for (let i = 0; i < 9; i++) ball(.12 * s, gloss('#d9373f'), x + (rnd() - .5) * 1.1 * s, (1.5 + rnd() * .8) * s, z + .62 * s + rnd() * .1, g);
     }
     for (const x of [-1.5, 1.5]) { cyl(.45, .34, .4, felt('#b98a50'), x, .2, -2.2, g, 14); for (let i = 0; i < 5; i++) ball(.14, gloss('#d9373f'), x + (rnd() - .5) * .5, .46, -2.2 + (rnd() - .5) * .4, g); solid(x, -2.2, .45); }
   },
   mlyn(g, solid, moving) {
-    cyl(.9, 1.35, 3.2, felt('#e9d5b0'), 0, 1.6, -3.6, g, 16); cone(1.25, 1.1, felt('#a8455c'), 0, 3.75, -3.6, g, 16);
-    rbox(.6, .9, .1, felt('#5a3550'), 0, .45, -2.32, g, .2);
-    const sails = live(g, 0, 2.7, -2.4);
-    for (let i = 0; i < 4; i++) { const arm = group(sails); arm.rotation.z = i * Math.PI / 2; rbox(.12, 1.9, .06, felt('#7a5236'), 0, .95, 0, arm, .02); rbox(.5, 1.3, .03, felt('#f6e7cf'), .28, 1.2, 0, arm, .02); }
-    ball(.16, felt('#5a3550'), 0, 0, .06, sails);
+    const built = stand(g, 'mill', 0, -3.6, 2.4);
+    if (!built) { cyl(.9, 1.35, 3.2, felt('#e9d5b0'), 0, 1.6, -3.6, g, 16); cone(1.25, 1.1, felt('#a8455c'), 0, 3.75, -3.6, g, 16); }
+    const sails = live(g, 0, 2.7, -2.3);
+    if (built) deco.place(sails, 'sails', 0, 0, 0);
+    else for (let i = 0; i < 4; i++) { const arm = group(sails); arm.rotation.z = i * Math.PI / 2; rbox(.12, 1.9, .06, felt('#7a5236'), 0, .95, 0, arm, .02); rbox(.5, 1.3, .03, felt('#f6e7cf'), .28, 1.2, 0, arm, .02); }
+    if (!built) ball(.16, felt('#5a3550'), 0, 0, .06, sails);
     moving.push(t => sails.rotation.z = -t * .7);
     solid(0, -3.6, 1.4);
-    for (const x of [-2.8, 2.8]) { cyl(.5, .5, .9, felt('#d8b45a'), x, .45, -2.6, g, 14).rotation.z = Math.PI / 2; solid(x, -2.6, .55); }
+    for (const x of [-2.8, 2.8]) { if (!built) cyl(.5, .5, .9, felt('#d8b45a'), x, .45, -2.6, g, 14).rotation.z = Math.PI / 2; solid(x, -2.6, .55); }
   },
   zegar(g, solid, moving, out) {
-    rbox(1.9, 3.4, 1.3, felt('#8f7ab0'), 0, 1.7, -3.6, g, .12); cone(1.5, 1.4, felt('#453a6c'), 0, 4.1, -3.6, g, 4).rotation.y = Math.PI / 4;
+    if (!stand(g, 'clocktower', 0, -3.6, 2)) { rbox(1.9, 3.4, 1.3, felt('#8f7ab0'), 0, 1.7, -3.6, g, .12); cone(1.5, 1.4, felt('#453a6c'), 0, 4.1, -3.6, g, 4).rotation.y = Math.PI / 4; }
     mesh(new THREE.CircleGeometry(.78, 40), new THREE.MeshBasicMaterial({ color: '#fff6e0', toneMapped: false }), 0, 2.4, -2.93, g);
     mesh(new THREE.TorusGeometry(.8, .07, 8, 40), felt('#f0b429'), 0, 2.4, -2.93, g);
     for (let i = 1; i <= 12; i++) { const a = i / 12 * 6.283, n = sign(String(i), .2, .2); n.position.set(Math.sin(a) * .6, 2.4 + Math.cos(a) * .6, -2.91); g.add(n); }
@@ -58,19 +64,24 @@ const BUILD = {
     for (const x of [-2.8, 2.8]) { deco.lampPost(g, x, -2.4, moving); solid(x, -2.4, .25); }
   },
   kram(g, solid, moving) {
+    if (!stand(g, 'shop', 0, -3, 2.1)) {
     rbox(3, .9, .9, felt('#a8713f'), 0, .45, -3, g);
     for (const x of [-1.4, 1.4]) cyl(.06, .06, 2.4, felt('#7a5236'), x, 1.2, -3.35, g, 8);
     for (let i = 0; i < 8; i++) rbox(.4, .08, 1.3, felt(i % 2 ? '#f6e7cf' : '#e8862f'), -1.4 + i * .4, 2.45, -3, g, .03).rotation.x = .25;
     for (let i = 0; i < 9; i++) ball(.17, felt(['#e8646e', '#8fcf6a', '#ffd45e'][i % 3]), -1.2 + i * .3, 1.08, -2.9, g);
+    }
     const coin = live(g, 0, 3.4, -3);
     cyl(.45, .45, .1, gloss('#f3b51f', { metalness: .6 }), 0, 0, 0, coin, 28).rotation.x = Math.PI / 2; mesh(new THREE.TorusGeometry(.32, .04, 8, 28), gloss('#fff0b0'), 0, 0, .06, coin);
     moving.push(t => { coin.rotation.y = t * 1.6; coin.position.y = 3.4 + Math.sin(t * 2) * .12; });
     solid(-.9, -3, .8); solid(.9, -3, .8);
   },
   polana(g, solid, moving) {
-    cyl(.45, .65, 2.2, felt('#7a5236'), 0, 1.1, -3.6, g, 12); solid(0, -3.6, .65);
+    solid(0, -3.6, .65);
+    if (!stand(g, 'owltree', 0, -3.6, 2.2)) {
+    cyl(.45, .65, 2.2, felt('#7a5236'), 0, 1.1, -3.6, g, 12);
     ball(1.3, felt('#4f9a5a'), 0, 3, -3.7, g); ball(.9, felt('#3f8a6a'), -1, 2.6, -3.6, g); ball(.9, felt('#6aa84f'), 1, 2.7, -3.6, g);
     mesh(new THREE.CircleGeometry(.3, 20), felt('#2a1a14'), 0, 1.55, -3.04, g);
+    }
     ball(.2, felt('#b58a60'), 0, 1.5, -3.02, g, 1, 1.2, .6); for (const s of [-1, 1]) { ball(.07, glow('#ffd45e', 1), s * .08, 1.57, -2.89, g); ball(.03, gloss('#111'), s * .08, 1.57, -2.83, g); }
     // a hedgehog, a frog and toadstools
     ball(.34, felt('#8a6a50'), -2.3, .26, -2.3, g, 1.2, .8, 1); for (let i = 0; i < 24; i++) cone(.05, .2, felt('#4a3426'), -2.3 + (rnd() - .5) * .6, .45 + rnd() * .1, -2.3 + (rnd() - .5) * .4, g, 5); ball(.14, felt('#d8b490'), -1.9, .2, -2.2, g);
@@ -81,8 +92,10 @@ const BUILD = {
   },
   paryz(g, solid, moving) {
     const iron = felt('#8b6f57');
+    if (!stand(g, 'eiffel', 0, -3.6, 1.6)) {
     for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const leg = cyl(.09, .15, 1.9, iron, x * .72, .9, -3.6 + z * .72, g, 6); leg.rotation.set(-z * .24, 0, x * .24); }
     rbox(1.5, .14, 1.5, iron, 0, 1.75, -3.6, g, .04); cyl(.22, .55, 1.6, iron, 0, 2.6, -3.6, g, 4); rbox(.6, .1, .6, iron, 0, 3.4, -3.6, g, .03); cyl(.05, .2, 1.1, iron, 0, 4, -3.6, g, 4); ball(.09, glow('#ffd27a', 1.6), 0, 4.6, -3.6, g);
+    }
     solid(0, -3.6, 1.1);
     ['#2f4fb0', '#f6f2ea', '#d9373f'].forEach((c, i) => rbox(.24, .5, .03, felt(c), 2.35 + i * .24, 1.9, -2.6, g, .01));
     cyl(.035, .035, 2.2, felt('#7a5236'), 2.2, 1.1, -2.6, g, 6); solid(2.2, -2.6, .2);
@@ -91,8 +104,10 @@ const BUILD = {
   },
   port(g, solid, moving) {
     const sea = cyl(2.6, 2.6, .05, gloss('#3f8fc0', { roughness: .15 }), 1.9, .02, -3.9, g, 32); sea.scale.z = .6;
+    if (!stand(g, 'lighthouse', -2.2, -3.4, 1.5)) {
     for (let i = 0; i < 5; i++) cyl(.55 - i * .05, .6 - i * .05, .6, felt(i % 2 ? '#f6e7cf' : '#d9373f'), -2.2, .3 + i * .6, -3.4, g, 16);
     cyl(.24, .24, .34, glow('#ffd27a', 1.5), -2.2, 3.15, -3.4, g, 12); cone(.44, .45, felt('#453a6c'), -2.2, 3.55, -3.4, g);
+    }
     solid(-2.2, -3.4, .7); solid(1.9, -3.7, 1.7);
     const boat = live(g, 1.9, .2, -3.7);
     rbox(1.7, .36, .7, felt('#a8713f'), 0, .1, 0, boat, .18); cyl(.035, .035, 1.6, felt('#7a5236'), 0, 1, 0, boat, 6);
@@ -119,7 +134,7 @@ export function buildLand(garden, moving, addSolid) {
     const st = { id, name, icon, x, z, pads: [], clock: null };
     cyl(4.4, 4.4, .03, felt('#7d6f94'), 0, .012, -.4, g, 40);
     BUILD[id](g, solid, own, st);
-    const title = sign(name, 2.9, .52, colour, '#fff6e0'); title.position.set(0, id === 'paryz' ? 5.2 : 4.9, -3); g.add(title);
+    const title = sign(name, 2.9, .52, colour, '#fff6e0'); title.position.set(0, { mlyn: 5.5, zegar: 6.6, paryz: 5.9, polana: 5.6, kram: 4.2 }[id] ?? 4.9, -3); g.add(title);
     for (const [px, pz, tint, tone] of id === 'nuty' ? NOTES : PADS.map(p => [...p, '#f6e7cf'])) {
       const pad = live(g, px, 0, pz), top = felt(tint);
       cyl(.72, .78, .1, top, 0, .06, 0, pad, 24); ring(.74, .06, felt(colour), 0, .12, 0, pad);
@@ -128,7 +143,11 @@ export function buildLand(garden, moving, addSolid) {
     stations.push(st);
     deco.bake(g);
     // stepping stones from the old garden
-    for (let r = 12.6; r < FAR - 4.6; r += 1) cyl(.34, .38, .05, felt('#bcaec6'), Math.cos(a) * r + (rnd() - .5) * .3, .02, Math.sin(a) * r + (rnd() - .5) * .3, garden, 9);
+    for (let r = 12.6; r < FAR - 4.6; r += 1) {
+      const sx = Math.cos(a) * r + (rnd() - .5) * .3, sz = Math.sin(a) * r + (rnd() - .5) * .3;
+      if (has('stone')) deco.place(garden, 'stone', sx, 0, sz, .95 + rnd() * .2, rnd() * 6);
+      else cyl(.34, .38, .05, felt('#bcaec6'), sx, .02, sz, garden, 9);
+    }
   }
 
   // things to play with
@@ -174,6 +193,13 @@ export function buildLand(garden, moving, addSolid) {
       const a = q * Math.PI / 2 + rnd() * Math.PI / 2, r = 13 + rnd() * 3.5;
       beds.push(local(r, a));
     }
+    if (has('bush')) for (let i = 0; i < 9; i++) {
+      // between the paths, never on them
+      const a = q * Math.PI / 2 + Math.PI / 4 + (rnd() - .5) * .22 + (i % 3 - 1) * .02, [x, z] = local(13 + i * 1.6 + rnd(), a), rock = i % 4 === 3;
+      deco.place(g, rock ? 'rock' : 'bush', x, 0, z, .8 + rnd() * .7, rnd() * 6);
+      if (!rock) addSolid(g.position.x + x, g.position.z + z, .45);
+    }
+    deco.tufts(g, 450, 12.5, 29.5, q * Math.PI / 2, (q + 1) * Math.PI / 2, g.position.x, g.position.z);
     deco.flowers(g, beds, own); deco.butterflies(g, 3, [0, 0, 5, 5], own); deco.fireflies(g, 30, [0, 0, 7, 7], own);
     deco.bake(g);
   }

@@ -2,6 +2,18 @@
 // own step to `moving`, a list the caller runs every frame.
 import * as THREE from './lib/three.module.js';
 import { felt, gloss, glow, mesh, cyl, rbox, paint, rnd } from './toys.js';
+import { has, prop } from './models.js';
+
+// put a Blender model down, turned and sized
+export function place(parent, name, x, y, z, size = 1, turn = 0) {
+  const g = prop(name); g.position.set(x, y, z); g.scale.setScalar(size); g.rotation.y = turn; parent.add(g); return g;
+}
+// the soft dark patch that makes a thing stand on the ground
+let shade;
+export function shadow(parent, x, z, w, d = w) {
+  shade ??= new THREE.MeshBasicMaterial({ map: paint(64, 64, g => { const f = g.createRadialGradient(32, 32, 4, 32, 32, 32); f.addColorStop(0, 'rgba(10,8,30,.55)'); f.addColorStop(1, 'rgba(10,8,30,0)'); g.fillStyle = f; g.fillRect(0, 0, 64, 64); }), transparent: true, depthWrite: false });
+  const m = mesh(new THREE.PlaneGeometry(w * 2, d * 2), shade, x, .045, z, parent); m.rotation.x = -Math.PI / 2; m.castShadow = false; return m;
+}
 
 // scenery balls need far fewer faces than faces do
 const ball = (r, mat, x, y, z, parent, sx = 1, sy = 1, sz = 1) => { const m = mesh(new THREE.SphereGeometry(r, 16, 12), mat, x, y, z, parent); m.scale.set(sx, sy, sz); return m; };
@@ -15,7 +27,7 @@ export function bake(root) {
     if (o !== root && o.userData.live) return;
     if (o.isMesh && !o.isInstancedMesh && (o.material.isMeshStandardMaterial || o.material.isMeshBasicMaterial)) {
       const m = o.material;
-      const key = [m.type, m.color.getHex(), m.roughness, m.metalness, m.emissive?.getHex(), m.emissiveIntensity, m.map?.uuid, m.bumpMap?.uuid, m.transparent, m.opacity, m.side, m.fog, m.toneMapped, o.castShadow].join();
+      const key = [m.type, m.vertexColors, m.color.getHex(), m.roughness, m.metalness, m.emissive?.getHex(), m.emissiveIntensity, m.map?.uuid, m.bumpMap?.uuid, m.transparent, m.opacity, m.side, m.fog, m.toneMapped, o.castShadow].join();
       if (!looks.has(key)) looks.set(key, { material: m, cast: o.castShadow, parts: [] });
       const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
       looks.get(key).parts.push(geo.applyMatrix4(back.clone().multiply(o.matrixWorld)));
@@ -27,10 +39,14 @@ export function bake(root) {
   used.forEach(o => o.removeFromParent());
   for (const { material, cast, parts } of looks.values()) {
     const geo = new THREE.BufferGeometry();
-    for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2]]) {
+    for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2], ...material.vertexColors ? [['color', 3]] : []]) {
       const all = new Float32Array(parts.reduce((n, p) => n + p.attributes.position.count * size, 0));
       let at = 0;
-      for (const p of parts) { if (p.attributes[name]) all.set(p.attributes[name].array, at); at += p.attributes.position.count * size; }
+      for (const p of parts) {
+        const a = p.attributes[name], count = p.attributes.position.count;
+        if (a) for (let i = 0; i < count; i++) for (let k = 0; k < size; k++) all[at + i * size + k] = a.getComponent(i, k);   // unpacks small integers
+        at += count * size;
+      }
       geo.setAttribute(name, new THREE.BufferAttribute(all, size));
     }
     const m = mesh(geo, material, 0, 0, 0, root); m.castShadow = cast;
@@ -51,6 +67,15 @@ const group = (parent, x, y, z) => { const g = new THREE.Group(); g.position.set
 
 export function tree(parent, x, z, size, moving, colour) {
   const g = group(parent, x, 0, z); g.scale.setScalar(size);
+  if (has('oak_crown')) {
+    const kind = { apple: 'apple', '#e58fb0': 'blossom', '#4f9a5a': 'oak' }[colour] ?? ['oak', 'birch', 'oak', 'birch', 'blossom'][Math.floor(rnd() * 5)];
+    const turn = rnd() * 6.283;
+    place(g, kind + '_trunk', 0, 0, 0, 1, turn); shadow(g, 0, 0, .95);
+    const crown = group(g, 0, 1.1, 0), phase = rnd() * 6;
+    place(crown, kind + '_crown', 0, 0, 0, 1, kind === 'apple' ? 0 : turn); living(crown);
+    moving.push(t => { crown.rotation.z = Math.sin(t * .9 + phase) * .03; crown.rotation.x = Math.sin(t * .7 + phase) * .018; });
+    return g;
+  }
   cyl(.13, .2, 1.2, felt('#7a5236'), 0, .6, 0, g, 10);
   const crown = group(g, 0, 1.1, 0), leaf = felt(colour ?? ['#4f9a5a', '#3f8a6a', '#6aa84f', '#e58fb0'][Math.floor(rnd() * 4)]);
   for (const [px, py, pz, r] of [[0, .55, 0, .66], [-.45, .3, .1, .42], [.46, .34, -.05, .45], [.08, 1.02, .05, .4]]) ball(r, leaf, px, py, pz, crown);
@@ -63,6 +88,13 @@ export function tree(parent, x, z, size, moving, colour) {
 
 export function lampPost(parent, x, z, moving) {
   const g = group(parent, x, 0, z), iron = gloss('#2a2038');
+  if (has('lamp')) {
+    place(g, 'lamp', 0, 0, 0); shadow(g, 0, 0, .4);
+    ball(.13, glow('#ffd27a', 1.6), 0, 2.08, 0, g, 1, 1.15, 1).castShadow = false;
+    const light = halo('#ffb347', 1.5, .55, g, 0, 2.08, 0), phase = rnd() * 6;
+    moving.push(t => light.material.opacity = .5 + Math.sin(t * 2.3 + phase) * .08);
+    return g;
+  }
   cyl(.05, .09, 1.9, iron, 0, .95, 0, g, 10); cyl(.16, .2, .12, iron, 0, .06, 0, g, 12);
   ball(.17, glow('#ffd27a', 1.6), 0, 2.02, 0, g, 1, 1.15, 1).castShadow = false;
   mesh(new THREE.ConeGeometry(.24, .18, 16), iron, 0, 2.27, 0, g);
@@ -87,6 +119,19 @@ export function flowers(parent, spots, moving) {
   parent.add(stems, heads);
   let wait = 0;
   moving.push(t => { if (++wait % 2 === 0) { place(t); heads.instanceMatrix.needsUpdate = stems.instanceMatrix.needsUpdate = true; } });
+}
+
+// blades of grass in one call, round (0,0) of the parent, between two radii or two angles
+export function tufts(parent, n, from, to, a0 = 0, a1 = Math.PI * 2, cx = 0, cz = 0) {
+  if (!has('tuft')) return;
+  const source = prop('tuft').children[0], grass = new THREE.InstancedMesh(source.geometry, source.material, n), m = new THREE.Object3D();
+  for (let i = 0; i < n; i++) {
+    const a = a0 + rnd() * (a1 - a0), r = Math.sqrt(from * from + rnd() * (to * to - from * from));
+    m.position.set(Math.cos(a) * r - cx, 0, Math.sin(a) * r - cz); m.rotation.y = rnd() * 6.283; m.scale.setScalar(.7 + rnd() * .8);
+    m.updateMatrix(); grass.setMatrixAt(i, m.matrix);
+  }
+  grass.computeBoundingSphere();
+  parent.add(grass);
 }
 
 export function butterflies(parent, n, area, moving) {

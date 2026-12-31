@@ -3,7 +3,7 @@
 import * as THREE from './lib/three.module.js';
 import { felt, gloss, glow, mesh, ball, cyl, rbox, girl, sign, paint, rnd } from './toys.js';
 import { friend, walkingPet } from './walkcat.js';
-import { loadModels } from './models.js';
+import { loadModels, has } from './models.js';
 import * as deco from './decor.js';
 import { buildLand, RIM } from './land.js';
 import { createQuests } from './quest.js';
@@ -46,28 +46,38 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     // stepping stones from the fountain to the school, the shop and the pond
     const stone = felt('#bcaec6');
     for (const [tx, tz] of [[0, -8], [-6, -1.8], [6, 3.5], [0, 8]]) for (let i = 1; i <= 9; i++) {
-      const k = i / 9.6, s = cyl(.3 + rnd() * .08, .34, .05, stone, tx * k + (rnd() - .5) * .3, .02, tz * k + (rnd() - .5) * .3, garden, 9);
-      s.castShadow = false;
+      const k = i / 9.6, sx = tx * k + (rnd() - .5) * .3, sz = tz * k + (rnd() - .5) * .3;
+      if (has('stone')) deco.place(garden, 'stone', sx, 0, sz, .9 + rnd() * .2, rnd() * 6);
+      else cyl(.3 + rnd() * .08, .34, .05, stone, sx, .02, sz, garden, 9).castShadow = false;
     }
     deco.fountain(garden, 0, 0, 1.25, moving); solid.push([0, 0, 1.55]);
 
     // the school
     const school = new THREE.Group(); school.position.set(0, 0, -9.2); garden.add(school);
+    if (has('school')) {
+      deco.place(school, 'school', 0, 0, 0); deco.shadow(school, 0, .2, 3.6, 1.8);
+      const board = sign('Szkoła pod Siedmioma Wąsami', 3.4, .46); board.position.set(0, 2.36, .86); school.add(board);
+      deco.smoke(school, 1.5, 4.45, -.2, moving);
+    } else {
     rbox(5.2, 2.6, 1.4, felt('#d9b48a'), 0, 1.3, 0, school, .12);
     const roof = mesh(new THREE.ConeGeometry(3.9, 1.6, 4), felt('#8c3f5c'), 0, 3.4, 0, school); roof.rotation.y = Math.PI / 4; roof.scale.z = .38;
     rbox(1, 1.5, .1, felt('#5a3550'), 0, .75, .72, school, .45);
     for (const x of [-1.6, 1.6]) { mesh(new THREE.CircleGeometry(.36, 32), glow('#ffc46b', .9), x, 1.45, .73, school); mesh(new THREE.TorusGeometry(.38, .05, 8, 32), felt('#f6e7cf'), x, 1.45, .73, school); }
     const board = sign('Szkoła pod Siedmioma Wąsami', 3.8, .5); board.position.set(0, 2.2, 1.15); school.add(board);
     deco.smoke(school, 1.3, 4, 0, moving);
+    }
     for (let x = -2.2; x <= 2.3; x += 1.1) solid.push([x, -9.2, .95]);
 
     // the Cat Shop stall
     const stall = new THREE.Group(); stall.position.copy(SHOP); stall.rotation.y = .6; garden.add(stall);
+    if (has('shop')) { deco.place(stall, 'shop', 0, 0, 0); deco.shadow(stall, 0, 0, 2, 1.2); }
+    else {
     rbox(2.6, .9, .9, felt('#a8713f'), 0, .45, 0, stall);
     for (const x of [-1.2, 1.2]) cyl(.06, .06, 2.3, felt('#7a5236'), x, 1.15, -.35, stall, 8);
     for (let i = 0; i < 7; i++) rbox(.4, .08, 1.3, felt(i % 2 ? '#f6e7cf' : '#e8646e'), -1.2 + i * .4, 2.35, 0, stall, .03).rotation.x = .25;
-    const name = sign('CAT SHOP', 1.8, .44); name.position.set(0, 1.9, .55); stall.add(name);
-    deco.yarn(stall, -.7, 0, '#5fb4d9', .2).position.y = 1.1; deco.yarn(stall, 0, 0, '#f0b429', .2).position.y = 1.1; deco.yarn(stall, .7, 0, '#b98ad6', .2).position.y = 1.1;
+    deco.yarn(stall, -.7, 0, '#5fb4d9', .2).position.y = 1.1; }
+    const name = sign('CAT SHOP', 1.8, .44); name.position.set(0, 2.04, .66); stall.add(name);
+    if (!has('shop')) { deco.yarn(stall, -.7, 0, '#5fb4d9', .2).position.y = 1.1; deco.yarn(stall, 0, 0, '#f0b429', .2).position.y = 1.1; deco.yarn(stall, .7, 0, '#b98ad6', .2).position.y = 1.1; }
     solid.push([SHOP.x - .7, SHOP.z + .45, .8], [SHOP.x + .7, SHOP.z - .45, .8], [SHOP.x, SHOP.z, .9]);
 
     // pond with lilies
@@ -94,6 +104,11 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     const beds = [];
     for (const [cx, cz] of [[-6, -6], [6, -6], [-7, 3], [-3, 7], [3, 7], [8, -1], [-2, -7], [2, -7]]) for (let i = 0; i < 16; i++) beds.push([cx + (rnd() - .5) * 1.8, cz + (rnd() - .5) * 1.4]);
     deco.flowers(garden, beds, moving);
+    if (has('bush')) {
+      for (const [x, z] of [[-4.4, -8.3], [4.4, -8.3], [-3.4, -8.9], [3.4, -8.9], [-9, -4], [9, -4], [-9.5, 2], [8.8, 7]]) { deco.place(garden, 'bush', x, 0, z, .9 + rnd() * .5, rnd() * 6); solid.push([x, z, .45]); }
+      for (const [x, z] of [[-5, 8.5], [9, 1.5], [-8.5, -6.5], [5, -7.5], [2.5, 9.5]]) deco.place(garden, 'rock', x, 0, z, .7 + rnd() * .5, rnd() * 6);
+      deco.tufts(garden, 420, 2.4, 11.5);
+    }
     deco.butterflies(garden, 10, [0, 0, 7, 6], moving);
     deco.fireflies(garden, 110, [0, 0, 11, 11], moving);
 
