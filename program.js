@@ -91,7 +91,7 @@ export async function createProgram(ui) {
   function lesson(g, key, i, from) {
     const list = lessons(g, key)[i];
     ui.S.last = { g, key }; ui.save(); ui.journey.begin();
-    task({ g, key, list, leave: () => visit(g, key) }, from ?? Math.max(0, list.findIndex(t => !done(t))));
+    task({ g, key, list: [...list], leave: () => visit(g, key) }, from ?? Math.max(0, list.findIndex(t => !done(t))));
   }
 
   // up to ten tasks the child once got wrong, from any subject
@@ -115,12 +115,15 @@ export async function createProgram(ui) {
     ui.journey.progress(n, list.length);
     const next = () => n + 1 < list.length ? task(run, n + 1) : ui.journey.finish(run.leave);
     const leave = ['Lekcje', run.leave, 'quiet'];
-    let missed = false;
+    // a question that was guessed at comes back at the end, and then earns less
+    const again = (run.again ??= new Set());
+    let missed = again.has(t), wrongs = 0;
+    const allowed = t.kind === 'c' ? (t.a.length > 2 ? 2 : 1) : 3;
 
     const solved = () => {
       const repeat = done(t);
       ui.S.done[t.id] = true; if (!missed && ui.S.review) delete ui.S.review[t.id];
-      ui.journey.right(missed || repeat ? 5 : 10); ui.journey.progress(n + 1, list.length);
+      ui.journey.right(missed ? 2 : repeat ? 5 : 10); ui.journey.progress(n + 1, list.length);
       ui.world().lights(ui.lanterns());
       sound.fx('win'); sound.say('right3'); ui.note(PRAISE[n % PRAISE.length], 'good');
       ui.buttons('actions', [[n + 1 < list.length ? 'Dalej' : 'Koniec lekcji', next, 'lamp']]); ui.layout();
@@ -128,7 +131,11 @@ export async function createProgram(ui) {
     const miss = el => {
       missed = true; ui.journey.wrong();
       ui.S.tries[t.id] = (ui.S.tries[t.id] ?? 0) + 1; (ui.S.review ??= {})[t.id] = true; ui.save();
-      sound.fx('no'); ui.shake(el); sound.say('againL'); ui.note('Jeszcze nie. Spróbuj jeszcze raz.', 'bad');
+      sound.fx('no'); ui.shake(el); sound.say('againL');
+      if (++wrongs < allowed) return ui.note('Jeszcze nie. Spróbuj jeszcze raz.', 'bad');
+      again.add(t); list.push(t);
+      ui.buttons('choices', []); ui.note('To pytanie wróci na końcu lekcji.', 'bad');
+      ui.buttons('actions', [['Dalej', next, 'lamp'], leave]); ui.layout();
     };
 
     ui.buttons('actions', [leave]);

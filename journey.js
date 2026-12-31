@@ -15,7 +15,7 @@ const QUESTS = [
 const days = n => n === 1 ? '1 dzień' : `${n} dni`;
 
 export function createJourney(ctx) {
-  let combo = 0, run = null, goalToday = false;
+  let combo = 0, run = null, goalToday = false, misses = 0, waiting = 0;
 
   // saved state, brought up to the current day every time it is read
   function J() {
@@ -79,13 +79,25 @@ export function createJourney(ctx) {
   // one correct answer
   function right(xp = 10) {
     const j = J();
-    combo++; j.quests.combo = Math.max(j.quests.combo, combo);
+    misses = 0; combo++; j.quests.combo = Math.max(j.quests.combo, combo);
     if (run) run.good++;
     add(xp); flash(`+${xp} XP`);
     if (combo % 5 === 0) { add(5); j.coins += 2; flash(`${combo} z rzędu! +5 XP, +2 ${COIN}`); }
     update();
   }
-  function wrong() { combo = 0; if (run) run.bad++; }
+  // Guessing until something fits does not pay: after a miss the answers are locked for a moment,
+  // longer with every miss in a row.
+  function wrong() {
+    combo = 0; if (run) run.bad++;
+    let left = [3, 6, 10][Math.min(misses++, 2)];
+    clearInterval(waiting);
+    const show = () => {
+      $('choices').inert = left > 0;
+      $('wait').hidden = !left; $('wait').textContent = `Pomyśl spokojnie… ${left}`;
+      if (!left) clearInterval(waiting);
+    };
+    show(); waiting = setInterval(() => { left--; show(); }, 1000);
+  }
 
   function begin() { run = { xp: 0, good: 0, bad: 0 }; goalToday = false; }
   function progress(n, total) { $('track').hidden = total === undefined; if (total) $('track').firstElementChild.style.width = `${n / total * 100}%`; }
