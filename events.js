@@ -2,6 +2,13 @@
 // Where two overlap (Easter in spring), the one higher on the list counts.
 export const GOAL = 100;
 export const EVENTS = [
+  // French holidays: short, so they come first and count over the longer events around them
+  { id: 'rois', suit: 's-galette', name: 'La galette des rois', icon: '👑', from: [1, 7], to: [1, 13] },
+  { id: 'chandeleur', suit: 's-crepe', name: 'La Chandeleur', icon: '🥞', from: [1, 31], to: [2, 6] },
+  { id: 'avril', suit: 's-fish', name: "Poisson d'avril", icon: '🐟', from: [4, 1], to: [4, 5] },
+  { id: 'muguet', suit: 's-muguet', name: 'Le muguet du 1er mai', icon: '🌼', from: [4, 28], to: [5, 4] },
+  { id: 'musique', suit: 's-music', name: 'La Fête de la Musique', icon: '🎵', from: [6, 18], to: [6, 24] },
+  { id: 'juillet', suit: 's-juillet', name: 'Le 14 Juillet', icon: '🇫🇷', from: [7, 10], to: [7, 18] },
   { id: 'newyear', suit: 's-newyear', name: 'Nowy Rok', icon: '🎆', from: [12, 27], to: [1, 6] },
   { id: 'love', suit: 's-love', name: 'Walentynki', icon: '💘', from: [2, 1], to: [2, 14] },
   { id: 'easter', suit: 's-easter', name: 'Wielkanoc', icon: '🐣' },

@@ -20,6 +20,12 @@ export const ITEMS = [
   { id: 's-school', slot: 'suit', name: 'Kostium prymusa' },
   { id: 's-autumn', slot: 'suit', name: 'Kostium jesienny' },
   { id: 's-flag', slot: 'suit', name: 'Kostium biało-czerwony' },
+  { id: 's-galette', slot: 'suit', name: 'Kostium króla galette' },
+  { id: 's-crepe', slot: 'suit', name: 'Kostium naleśnikarza' },
+  { id: 's-fish', slot: 'suit', name: 'Kostium z rybkami' },
+  { id: 's-muguet', slot: 'suit', name: 'Kostium konwaliowy' },
+  { id: 's-music', slot: 'suit', name: 'Kostium muzyka' },
+  { id: 's-juillet', slot: 'suit', name: 'Kostium paryski' },
   { id: 'post', slot: 'post', name: 'Drapak', price: 30 },
   { id: 'party', slot: 'hat', name: 'Czapka urodzinowa', price: 20 },
   { id: 'straw', slot: 'hat', name: 'Słomkowy kapelusz', price: 35 },
@@ -139,6 +145,55 @@ function dress(suit, head, body, gold) {
     [[.14, '#d4213d'], [.095, '#f7f4ef'], [.05, '#d4213d']].forEach(([r, c], i) => cyl(r, r, .03, felt(c), -.16, .74, .49 + i * .022, body, 28).rotation.x = Math.PI / 2);
     cyl(.022, .022, 1.1, felt('#8a5a30'), .68, .75, .25, body, 8);
     rbox(.42, .14, .03, felt('#f7f4ef'), .9, 1.23, .25, body, .005); rbox(.42, .14, .03, felt('#d4213d'), .9, 1.09, .25, body, .005);
+  }
+  if (suit === 's-galette') {
+    cape('#6a3fa8'); jumper('#f6e8c8', '#e8b84a');
+    cyl(.29, .29, .13, gold, 0, .45, 0, head, 32);
+    for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; mesh(new THREE.ConeGeometry(.065, .2, 10), gold, Math.sin(a) * .25, .6, Math.cos(a) * .25, head); ball(.035, gloss(i % 2 ? '#d8404f' : '#3f7dd5'), Math.sin(a) * .29, .45, Math.cos(a) * .29, head); }
+    cyl(.27, .27, .09, felt('#d99a45'), -.66, .42, .32, body, 32); cyl(.2, .2, .02, felt('#e8b465'), -.66, .475, .32, body, 32);
+    for (const turn of [.6, -.6]) rbox(.36, .012, .02, felt('#a86a28'), -.66, .49, .32, body, .004).rotation.y = turn;
+  }
+  if (suit === 's-crepe') {
+    jumper('#f7f4ef', '#2f62c8');
+    cyl(.25, .25, .24, felt('#f6f3ee'), 0, .52, 0, head, 32); for (const [x, z] of [[-.16, 0], [.16, 0], [0, .12], [0, -.12], [0, 0]]) ball(.19, felt('#f6f3ee'), x, .7, z, head);
+    cyl(.27, .23, .07, felt('#33303a'), .7, .62, .32, body, 32); cyl(.22, .22, .025, felt('#f0c56a'), .7, .675, .32, body, 32);
+    cyl(.028, .028, .42, felt('#33303a'), .42, .6, .36, body, 10).rotation.z = Math.PI / 2;
+    for (const [x, z] of [[.66, .28], [.76, .38], [.73, .24]]) ball(.028, felt('#c98a3a'), x, .695, z, body, 1, .3, 1);
+  }
+  if (suit === 's-fish') {
+    jumper('#8fd0ee', '#f7f4ef');
+    const fish = (colour, x, y, z, tilt, parent) => {
+      const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.z = tilt; parent.add(g);
+      ball(.09, felt(colour), 0, 0, 0, g, 1.3, .75, .3); cone(.06, .09, felt(colour), 0, g).position.set(-.14, 0, 0); g.children.at(-1).rotation.z = -Math.PI / 2;
+      ball(.016, felt('#1a1420'), .06, .015, .035, g);
+    };
+    fish('#ff8a3d', -.2, .7, .53, .3, body); fish('#ffd45e', .22, .6, .56, -.4, body); fish('#ff6b8a', .08, .86, .42, .1, body);
+    fish('#ff8a3d', 0, .52, .1, -.2, head); fish('#ffd45e', -.7, 1.45, .1, .4, body); fish('#3fa56a', .72, 1.2, .1, -.3, body);
+  }
+  if (suit === 's-muguet') {
+    jumper('#4f9a5a', '#f7f4ef');
+    const bell = (x, y, z, parent) => ball(.055, felt('#fbfaf5'), x, y, z, parent, 1, 1.15, 1);
+    for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; bell(Math.sin(a) * .34, .37 + (i % 2) * .05, Math.cos(a) * .31, head); ball(.07, felt('#3f8a4a'), Math.sin(a + .3) * .33, .36, Math.cos(a + .3) * .3, head, .7, .3, 1.2); }
+    cyl(.016, .016, .8, felt('#3f8a4a'), .64, .85, .28, body, 8).rotation.z = -.18;
+    for (let i = 0; i < 5; i++) bell(.66 + i * .035 + (i % 2 ? .08 : -.06), 1.24 - i * .11, .3, body);
+    ball(.13, felt('#3f8a4a'), .54, .78, .27, body, .5, 2.2, .2).rotation.z = .35;
+  }
+  if (suit === 's-music') {
+    jumper('#2b2540', '#ff6b8a');
+    mesh(new THREE.TorusGeometry(.5, .04, 10, 40, Math.PI), felt('#ff6b8a'), 0, .05, 0, head);
+    for (const s of [-1, 1]) cyl(.15, .15, .14, felt('#ff6b8a'), s * .52, .03, 0, head, 24).rotation.z = Math.PI / 2;
+    ball(.22, felt('#d8943a'), -.12, .55, .6, body, 1, 1, .35); ball(.16, felt('#d8943a'), .08, .7, .6, body, 1, 1, .35);
+    ball(.065, felt('#3a1f10'), -.06, .59, .67, body, 1, 1, .2);
+    rbox(.48, .07, .04, felt('#6a3d1f'), .32, .86, .6, body, .01).rotation.z = .65;
+    for (const [x, y] of [[-.72, 1.4], [.7, 1.65], [-.6, 1.9]]) { ball(.065, gloss('#ffd45e'), x, y, .1, body, 1.25, 1, 1); rbox(.02, .2, .02, gloss('#ffd45e'), x + .065, y + .1, .1, body, .004); }
+  }
+  if (suit === 's-juillet') {
+    jumper('#f7f4ef', '#1f2f6a');
+    for (const [y, r] of [[.56, .565], [.7, .475], [.84, .39]]) mesh(new THREE.TorusGeometry(r, .022, 8, 48), felt('#1f2f6a'), 0, y, 0, body).rotation.x = Math.PI / 2;
+    mesh(new THREE.TorusGeometry(.25, .065, 12, 36), felt('#d4213d'), 0, .99, .02, body).rotation.x = Math.PI / 2;
+    ball(.36, felt('#232028'), .06, .42, -.02, head, 1.15, .36, 1.1); cyl(.02, .02, .09, felt('#232028'), .06, .56, -.02, head, 8);
+    cyl(.022, .022, 1.1, felt('#8a5a30'), .68, .75, .25, body, 8);
+    ['#1f4fbf', '#f7f4ef', '#d4213d'].forEach((c, i) => rbox(.14, .27, .03, felt(c), .76 + i * .14, 1.16, .25, body, .004));
   }
   if (suit === 's-santa') {
     jumper('#c92f3d', '#f7f4ef');
