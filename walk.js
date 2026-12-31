@@ -23,6 +23,9 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
   const speed = new V(), goal = new V();
   let hasGoal = false, jump = 0, bounce = 0, frozen = 0, stick = { x: 0, y: 0 };
   const keys = new Set();
+  const fingers = new Map();                       // on the picture: two of them pinch
+  let zoom = 1, spread = 0;
+  const zoomTo = z => zoom = THREE.MathUtils.clamp(z, .75, 1.7);
   let land, marker, quests, near = null, found = 0, held = null, best = 0, stuck = 0;
 
   function build() {
@@ -294,7 +297,7 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     // the cats trot after her in a line, the kitten first, along the path she took
     if (!trail.length || Math.hypot(p.x - trail[0].x, p.z - trail[0].z) > .15) { trail.unshift({ x: p.x, z: p.z }); trail.length = Math.min(trail.length, 80); }
     // places far off are not drawn, and stand still
-    for (const zone of land.zones) { zone.g.visible = Math.hypot(zone.x - p.x, zone.z - p.z) < 30; if (zone.g.visible) zone.moving.forEach(f => f(t)); }
+    for (const zone of land.zones) { zone.g.visible = Math.hypot(zone.x - p.x, zone.z - p.z) < 30 * Math.max(1, zoom); if (zone.g.visible) zone.moving.forEach(f => f(t)); }
     quests.update(dt, p); collect(t, p);
     [pet, ...friends].forEach((c, i) => {
       let need = 1.15 + i * 1.05, from = p, to = p;
@@ -336,7 +339,7 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     // the camera follows from behind, further off on a narrow screen
     const cam = world.camera, far2 = THREE.MathUtils.clamp(2.4 / (Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.aspect), 7.5, 11);
     // during a game the view steps back and rests on the place, so that the answers stay in sight
-    const st = quests.game?.station, cx2 = st ? st.x : p.x, cz2 = st ? st.z : p.z, back = st ? far2 * 1.27 : far2;
+    const st = quests.game?.station, cx2 = st ? st.x : p.x, cz2 = st ? st.z : p.z, back = (st ? far2 * 1.27 : far2) * zoom;
     look.set(HOME + cx2, .8, cz2);
     camGoal.set(HOME + cx2, .8 + back * .6, cz2 + back * .8);
     return { look, position: camGoal, far: back };
@@ -357,9 +360,25 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     const d = Math.hypot(goal.x, goal.z); if (d > RIM) goal.multiplyScalar(RIM / d);
     hasGoal = true; stuck = 0; best = Math.hypot(goal.x - hero.position.x, goal.z - hero.position.z);
   };
-  world.canvas.addEventListener('pointerdown', e => { if (!active) return; held = e.pointerId; $('walkMap').hidden = true; point(e); });
-  world.canvas.addEventListener('pointermove', e => { if (active && e.pointerId === held) point(e); });   // or drag the finger along
-  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => { if (e.pointerId === held) held = null; });
+  const apart = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  world.canvas.addEventListener('pointerdown', e => {
+    if (!active) return;
+    if (e.isPrimary) fingers.clear();               // a finger whose lifting we never heard of
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); $('walkMap').hidden = true;
+    if (fingers.size > 1) { held = null; hasGoal = false; spread = apart(); return; }   // a pinch is not a tap to walk to
+    held = e.pointerId; point(e);
+  });
+  world.canvas.addEventListener('pointermove', e => {
+    if (!active || !fingers.has(e.pointerId)) return;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (fingers.size > 1) { const d = apart(); if (d > 10 && spread > 10) zoomTo(zoom * spread / d); spread = d; }
+    else if (e.pointerId === held) point(e);         // or drag the finger along
+  });
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => { fingers.delete(e.pointerId); if (e.pointerId === held) held = null; });
+  world.canvas.addEventListener('wheel', e => { if (!active) return; e.preventDefault(); zoomTo(zoom * Math.exp(e.deltaY * .001)); }, { passive: false });
+  // Safari would otherwise enlarge the whole page
+  for (const type of ['gesturestart', 'gesturechange']) document.addEventListener(type, e => { if (active) e.preventDefault(); }, { passive: false });
+  world.canvas.style.touchAction = 'none';
   const pad = $('stick'), knob = pad.firstElementChild;
   let finger = null;
   const steer = e => {
@@ -417,13 +436,13 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     garden.visible = true; dressPet(); trail.length = 0;
     $('card').hidden = true; $('dock').hidden = true; $('walkUI').hidden = false;
     $('walkPlay').hidden = false; $('walkPlay').textContent = '🔤 Złap literki'; $('walkShop').hidden = true; $('walkSchool').hidden = true;
-    hud('Spacer po Catlandii'); $('walkHint').textContent = matchMedia('(pointer: coarse)').matches ? 'Dotknij, gdzie mam iść, albo użyj gałki. 🗺️ Mapa przeniesie cię od razu.' : 'Kliknij, gdzie mam iść, albo użyj WASD. Spacja to skok.';
+    hud('Spacer po Catlandii'); $('walkHint').textContent = matchMedia('(pointer: coarse)').matches ? 'Dotknij, gdzie mam iść, albo użyj gałki. Dwoma palcami oddalisz widok.' : 'Kliknij, gdzie mam iść, albo użyj WASD. Spacja to skok.';
     active = true; world.roam(update);
   }
 
   function stop() {
     if (!active) return;
-    active = false; game = null; clearLetters(); quests.stop(); held = null; keys.clear(); release(); hasGoal = false; frozen = 0; jump = 0; speed.set(0, 0, 0);
+    active = false; game = null; clearLetters(); quests.stop(); held = null; fingers.clear(); keys.clear(); release(); hasGoal = false; frozen = 0; jump = 0; speed.set(0, 0, 0);
     garden.visible = false; $('walkUI').hidden = true;
     world.roam(null);
   }
