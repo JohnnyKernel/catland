@@ -4,6 +4,13 @@ import { felt, gloss, mesh, ball, cyl, rbox, cat } from './toys.js';
 
 // slot: one thing of a kind is worn at a time; stars: unlocked only after that many stars
 export const ITEMS = [
+  // holiday costumes are not for sale: they are won during their event
+  { id: 's-newyear', slot: 'suit', name: 'Kostium noworoczny' },
+  { id: 's-love', slot: 'suit', name: 'Kostium amorka' },
+  { id: 's-easter', slot: 'suit', name: 'Kostium zajączka' },
+  { id: 's-hero', slot: 'suit', name: 'Kostium superbohatera' },
+  { id: 's-pumpkin', slot: 'suit', name: 'Kostium dyni' },
+  { id: 's-santa', slot: 'suit', name: 'Kostium Mikołaja' },
   { id: 'post', slot: 'post', name: 'Drapak', price: 30 },
   { id: 'party', slot: 'hat', name: 'Czapka urodzinowa', price: 20 },
   { id: 'straw', slot: 'hat', name: 'Słomkowy kapelusz', price: 35 },
@@ -42,7 +49,64 @@ const COATS = {
   blue: { base: '#6f9fd8', mark: '#44699c', kind: 'stripes' },
 };
 
+// a whole costume, drawn over the cat
+function dress(suit, head, body, gold) {
+  const jumper = (colour, trim) => {
+    const cloth = felt(colour).clone(); cloth.side = THREE.DoubleSide;
+    mesh(new THREE.LatheGeometry([[.6, .42], [.55, .58], [.38, .87], [.23, 1.01]].map(p => new THREE.Vector2(...p)), 40), cloth, 0, 0, 0, body);
+    mesh(new THREE.TorusGeometry(.595, .045, 10, 48), felt(trim), 0, .43, 0, body).rotation.x = Math.PI / 2;
+    mesh(new THREE.TorusGeometry(.24, .045, 10, 32), felt(trim), 0, 1.0, .01, body).rotation.x = Math.PI / 2;
+  };
+  const cone = (r, h, m, y, parent) => mesh(new THREE.ConeGeometry(r, h, 28), m, 0, y, 0, parent);
+  const cape = colour => {
+    const cloth = felt(colour).clone(); cloth.side = THREE.DoubleSide;
+    mesh(new THREE.CylinderGeometry(.4, .8, .9, 32, 1, true, Math.PI * .5, Math.PI), cloth, 0, .55, -.08, body);
+  };
+  if (suit === 's-santa') {
+    jumper('#c92f3d', '#f7f4ef');
+    for (const y of [.58, .74]) ball(.05, felt('#26202b'), 0, y, .57 - (y - .58) * .8, body);
+    cone(.27, .5, felt('#c92f3d'), .66, head);
+    mesh(new THREE.TorusGeometry(.26, .07, 12, 36), felt('#f7f4ef'), 0, .42, 0, head).rotation.x = Math.PI / 2;
+    ball(.09, felt('#f7f4ef'), 0, .93, 0, head);
+    for (let i = -3; i <= 3; i++) ball(.11, felt('#f7f4ef'), i * .085, -.3 - (3 - Math.abs(i)) * .025, .38 - Math.abs(i) * .03, head);
+  }
+  if (suit === 's-newyear') {
+    jumper('#232a5c', '#e8b84a');
+    cyl(.36, .36, .04, felt('#232a5c'), 0, .42, 0, head, 32); cyl(.23, .23, .46, felt('#232a5c'), 0, .66, 0, head, 32); cyl(.238, .238, .09, gold, 0, .49, 0, head, 32);
+    for (const s of [-1, 1]) cone(.1, .2, gold, 0, body).position.set(s * .1, .92, .36), body.children.at(-1).rotation.z = s * Math.PI / 2;
+    ball(.05, gold, 0, .92, .38, body);
+    ['#ff6b8a', '#ffd45e', '#63d6c0', '#8fb4ff', '#ffd45e', '#ff6b8a'].forEach((c, i) => ball(.045, gloss(c), (i % 2 ? 1 : -1) * (.58 + (i % 3) * .1), .95 + i * .17, .1, body));
+  }
+  if (suit === 's-pumpkin') {
+    for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; ball(.25, felt(i % 2 ? '#f08a24' : '#e0741a'), Math.sin(a) * .36, .6, Math.cos(a) * .36, body, 1, 1.45, 1); }
+    for (const s of [-1, 1]) cone(.075, .12, felt('#3a1f10'), 0, body).position.set(s * .15, .72, .6);
+    mesh(new THREE.TorusGeometry(.14, .025, 8, 20, Math.PI), felt('#3a1f10'), 0, .56, .6, body).rotation.z = Math.PI;
+    cyl(.05, .08, .24, felt('#3f8a4a'), 0, .54, 0, head, 12).rotation.z = .3;
+    ball(.14, felt('#3f8a4a'), .15, .48, 0, head, 1.3, .25, .8);
+  }
+  if (suit === 's-love') {
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) ball(.2 - i * .03, felt('#f7f4ef'), s * (.55 + i * .16), .82 + i * .12, -.3, body, 1.3, .75, .3);
+    mesh(new THREE.TorusGeometry(.24, .035, 10, 36), gold, 0, .72, 0, head).rotation.x = Math.PI / 2.3;
+    for (const s of [-1, 1]) ball(.1, felt('#e8475f'), s * .075, .76, .5, body);
+    cone(.165, .19, felt('#e8475f'), 0, body).position.set(0, .64, .5); body.children.at(-1).rotation.z = Math.PI;
+  }
+  if (suit === 's-easter') {
+    for (const s of [-1, 1]) { ball(.12, felt('#f7f4ef'), s * .17, .72, -.02, head, .85, 2.9, .5).rotation.z = s * -.18; ball(.07, felt('#f4a3b4'), s * .175, .72, .04, head, .8, 3.6, .3).rotation.z = s * -.18; }
+    jumper('#9fd8c8', '#ffd45e');
+    cone(.1, .34, felt('#f08a24'), 0, body).position.set(.02, .66, .59); body.children.at(-1).rotation.z = Math.PI - .4;
+    for (const s of [-1, 0, 1]) ball(.05, felt('#3fa56a'), .09 + s * .04, .86 - Math.abs(s) * .02, .55, body, .6, 1.6, .6);
+  }
+  if (suit === 's-hero') {
+    cape('#d8404f'); jumper('#2f62c8', '#d8404f');
+    ball(.13, felt('#ffd45e'), 0, .7, .5, body, 1, 1, .4);
+    for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; cone(.035, .09, felt('#d8404f'), 0, body).position.set(Math.sin(a) * .06, .7 + Math.cos(a) * .06, .56), body.children.at(-1).rotation.z = -a; }
+    for (const s of [-1, 1]) mesh(new THREE.TorusGeometry(.14, .045, 8, 28), felt('#d8404f'), s * .17, .06, .44, head);
+  }
+}
+
 export function makePet(worn) {
+  // a costume takes the place of hats, collars and glasses
+  if (worn.suit) worn = { coat: worn.coat, suit: worn.suit };
   const root = cat({ ...COATS[worn.coat ?? 'grey'], size: 1, glasses: worn.face === 'glasses', scarf: worn.neck === 'scarf' ? '#c8385a' : null });
   const { head, body } = root.userData, gold = gloss('#e8b84a', { metalness: .8 });
   const cone = (r, h, m, y, parent) => mesh(new THREE.ConeGeometry(r, h, 28), m, 0, y, 0, parent);
@@ -76,6 +140,7 @@ export function makePet(worn) {
     ball(.07, gold, 0, .9, .3, body);
   }
   if (worn.face === 'mustache') for (const s of [-1, 1]) { ball(.09, felt('#4a2a1c'), s * .09, -.11, .47, head, 1.3, .6, .6).rotation.z = s * -.3; ball(.045, felt('#4a2a1c'), s * .21, -.08, .45, head); }
+  if (worn.suit) dress(worn.suit, head, body, gold);
   if (worn.face === 'shades') {
     for (const s of [-1, 1]) rbox(.24, .17, .05, gloss('#141018'), s * .17, .06, .49, head, .03);
     rbox(.12, .025, .03, gloss('#141018'), 0, .11, .5, head, .01);
@@ -136,7 +201,7 @@ export function thumbnails() {
   renderer.setSize(128, 128);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   // centre height, how much of the picture it fills, how far the camera looks down
-  const frame = { hat: [1.62, 1.35, .12], face: [1.3, 1.15, .05], neck: [1.05, 1.35, .1], coat: [.95, 2.05, .15] };
+  const frame = { hat: [1.62, 1.35, .12], face: [1.3, 1.15, .05], neck: [1.05, 1.35, .1], coat: [.95, 2.05, .15], suit: [1.08, 2.35, .12] };
   for (const item of ITEMS) {
     const scene = new THREE.Scene(), worn = { [item.slot]: item.id };
     scene.add(new THREE.HemisphereLight('#ffffff', '#6a5a7a', 1.7));

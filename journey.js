@@ -1,5 +1,6 @@
 // The daily habit: XP, the streak, the daily goal, quests, fish to spend and the end-of-lesson screen.
 import * as sound from './sound.js';
+import { active, GOAL } from './events.js';
 
 const $ = id => document.getElementById(id);
 const day = (back = 0) => { const d = new Date(); d.setDate(d.getDate() - back); return new Intl.DateTimeFormat('sv-SE').format(d); };
@@ -56,6 +57,7 @@ export function createJourney(ctx) {
   function add(xp) {
     const j = J(), today = day(), before = j.history[today] ?? 0;
     const had = stars();
+    holiday(j, xp);
     j.coins += Math.floor((j.xp + xp) / 10) - Math.floor(j.xp / 10);
     j.xp += xp; j.history[today] = before + xp; j.quests.xp += xp;
     for (const old of Object.keys(j.history).sort().slice(0, -14)) delete j.history[old];
@@ -65,6 +67,17 @@ export function createJourney(ctx) {
       j.streak++; j.last = today; j.best = Math.max(j.best, j.streak); goalToday = true;
       flash(`🔥 Cel dnia! Seria: ${days(j.streak)}`);
     }
+  }
+
+  // the holiday's costume: XP earned while its event is on
+  function holiday(j, xp) {
+    const e = active();
+    if (!e) return;
+    if (j.event?.key !== e.key) j.event = { key: e.key, xp: 0 };
+    j.event.xp += xp;
+    if (j.event.xp < GOAL || j.owned[e.suit]) return;
+    j.owned[e.suit] = true; j.worn.suit = e.suit;
+    setTimeout(() => flash(`${e.icon} Wygrany kostium: ${e.name}! Zobacz w Cat Shop.`), 1500);
   }
 
   function quests() {

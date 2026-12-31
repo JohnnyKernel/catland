@@ -261,7 +261,8 @@ function square(line = 'map') {
   $('card').hidden = false; $('dock').hidden = false;
   speak(line); journey.hud();
   buttons('choices', program.classes.map((name, g) => [name, () => program.open(g), 'lamp']));
-  buttons('actions', [['▶ Ucz się dalej', carryOn, 'lamp big'], ['🐱 Cat Shop', () => shop.open(), 'lamp'], ['Nauka czytania', () => reading.menu(), 'quiet'], ['Czytelnia lektur', () => library.open(), 'quiet'], [`Pierwszy dzień ${solvedAll()}/8`, firstDay, 'quiet']]);
+  const event = shop.banner();
+  buttons('actions', [...(event ? [[event, () => shop.open(), 'lamp big']] : []), ['▶ Ucz się dalej', carryOn, 'lamp big'], ['🐱 Cat Shop', () => shop.open(), 'lamp'], ['Nauka czytania', () => reading.menu(), 'quiet'], ['Czytelnia lektur', () => library.open(), 'quiet'], [`Pierwszy dzień ${solvedAll()}/8`, firstDay, 'quiet']]);
   world.lights(lanterns());
   note(lanterns() === 8 ? 'Wszystkie latarnie świecą!' : `Świecące latarnie: ${lanterns()} z 8`);
   go('square');
