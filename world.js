@@ -2,6 +2,7 @@
 import * as THREE from './lib/three.module.js';
 import { felt, gloss, glow, mesh, ball, cyl, capsule, rbox, cat, girl, fish, sign, block, paint, rnd } from './toys.js';
 import { makePet, makePost, makeToys } from './pet.js';
+import { dressSquare, dressShop } from './decor.js';
 
 const V = THREE.Vector3;
 const AT = { square: 0, targ: -16, lib: 16, stage: 32 };
@@ -236,6 +237,10 @@ export function createWorld(host, total) {
     scratch.back = setTimeout(() => pets.forEach(p => p.pet.rotation.y = p.turn), 900);
   }
 
+  const moving = [];
+  dressSquare(square, moving); dressShop(shop, moving);
+  let roaming = null;
+
   // ---------- camera ----------
   const VIEWS = {
     square: { x: AT.square, y: 1.6, w: 6.2, h: 4.4, el: 9 },
@@ -250,6 +255,8 @@ export function createWorld(host, total) {
   function frame() {
     const w = host.clientWidth, h = host.clientHeight;
     renderer.setSize(w, h); camera.aspect = w / h;
+    camera.fov = roaming ? 50 : 32;
+    if (roaming) { camera.clearViewOffset(); camera.updateProjectionMatrix(); return; }
     const free = Math.max(h - insets.top - insets.bottom, h * .34);
     const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const narrow = w / h < .8;
@@ -286,9 +293,14 @@ export function createWorld(host, total) {
     targLamps.concat(libLamps).forEach((l, i) => light(l, true, ease, i));
     windows.forEach((m, i) => m.emissiveIntensity += ((i % 7) / 7 < k || i >= windows.length - 2 ? 1.2 : 0) * ease - m.emissiveIntensity * ease);
     sky.material.uniforms.warm.value += (k * .7 - sky.material.uniforms.warm.value) * ease;
-    camera.position.lerp(goalCam, 1 - Math.exp(-dt * 4)); look.lerp(goalLook, 1 - Math.exp(-dt * 4));
+    let to = goalCam, at = goalLook;
+    if (roaming) {
+      const r = roaming(dt, time); to = r.position; at = r.look;
+      scene.fog.near = r.far + 7; scene.fog.far = r.far + 40;
+    } else moving.forEach(f => f(time));
+    camera.position.lerp(to, 1 - Math.exp(-dt * 4)); look.lerp(at, 1 - Math.exp(-dt * 4));
     camera.lookAt(look);
-    sun.target.position.set(look.x, 0, 0); sun.position.set(look.x - 5, 9, 8);
+    sun.target.position.set(look.x, 0, look.z); sun.position.set(look.x - 5, 9, look.z + 8);
     renderer.render(scene, camera);
   });
   function light(l, on, ease, i) {
@@ -299,7 +311,13 @@ export function createWorld(host, total) {
   }
 
   return {
-    canvas: renderer.domElement, spot, put, move, clearProps, pick, wear, scratch,
+    canvas: renderer.domElement, spot, put, move, clearProps, pick, wear, scratch, scene, camera,
+    // hands the camera to the walk, and takes it back; either way without a long glide between them
+    roam(fn) {
+      roaming = fn; frame();
+      if (fn) { const r = fn(0, time); camera.position.copy(r.position); look.copy(r.look); }
+      else { camera.position.copy(goalCam); look.copy(goalLook); }
+    },
     get items() { return items; },
     go(name, next) { view = VIEWS[name]; if (next) insets = next; frame(); },
     lights(n) { lit = n; },

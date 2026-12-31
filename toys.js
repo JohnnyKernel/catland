@@ -114,7 +114,12 @@ export function cat({ base, mark, kind = 'plain', belly = '#f6e7cf', size = 1, g
       const beat = Math.sin(t * 16 + (s > 0 ? Math.PI : 0)) * .16 * reach;
       leg.position.set(s * .17, .34 + reach * .42 + beat, .44 * plump + reach * .16); leg.rotation.x = -reach * .9;
       toe.position.set(s * .17, .1 + reach * .88 + beat, .5 * plump + reach * .3);
+      const step = Math.sin(t * 13 + (s > 0 ? Math.PI : 0)) * (root.userData.walk ?? 0);
+      leg.position.z += step * .09; toe.position.z += step * .14; toe.position.y += Math.max(0, step) * .08;
     }
+    // trotting bounces; sitting still there is a little hop now and then
+    const walk = root.userData.walk ?? 0, hop = (t + phase * 2) % 11;
+    body.position.y = walk ? Math.abs(Math.sin(t * 13)) * .09 * walk : hop < .5 && !claw ? Math.sin(hop * Math.PI * 2) * .18 : 0;
     tail.forEach((j, i) => j.rotation.z = Math.sin(t * 1.6 + phase - i * .55) * .14);
     head.rotation.z = Math.sin(t * .7 + phase) * .05;
     head.position.y = 1.28 + (talking ? Math.abs(Math.sin(t * 9)) * .045 : Math.sin(t * 1.8 + phase) * .008);
@@ -127,10 +132,12 @@ export function cat({ base, mark, kind = 'plain', belly = '#f6e7cf', size = 1, g
 export function girl() {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const skin = felt('#f2c29c'), dress = felt('#c8385a'), hair = felt('#8a3f22'), sock = felt('#f6e7cf'), shoe = gloss('#3a2a4a');
-  for (const s of [-1, 1]) {
-    capsule(.085, .34, sock, s * .15, .34, 0, body);
-    ball(.14, shoe, s * .16, .09, .06, body, 1, .65, 1.35);
-  }
+  const legs = [-1, 1].map(s => {
+    const leg = new THREE.Group(); leg.position.set(s * .15, .56, 0); body.add(leg);
+    capsule(.085, .34, sock, 0, -.22, 0, leg);
+    ball(.14, shoe, s * .01, -.47, .06, leg, 1, .65, 1.35);
+    return leg;
+  });
   lathe([[0, .46], [.46, .48], [.44, .56], [.27, .9], [.2, 1.14], [.14, 1.24], [0, 1.26]], dress, 0, 0, 0, body);
   mesh(new THREE.TorusGeometry(.17, .045, 10, 32), sock, 0, 1.21, 0, body).rotation.x = Math.PI / 2;
   const arms = [-1, 1].map(s => {
@@ -159,6 +166,13 @@ export function girl() {
     mouth.scale.y = talking ? .3 + Math.abs(Math.sin(t * 12)) * .7 : .25;
     lids.forEach(e => e.scale.y = (t + 1.7) % 3.7 < .12 ? .08 : 1);
     arms[1].rotation.z = .42 + (talking ? Math.abs(Math.sin(t * 3)) * .5 : 0);
+    const walk = root.userData.walk ?? 0, swing = Math.sin(t * 11) * walk;
+    legs.forEach((l, i) => l.rotation.x = (i ? -swing : swing) * .75);
+    arms.forEach((a, i) => a.rotation.x = (i ? swing : -swing) * .8);
+    body.position.y = Math.abs(Math.cos(t * 11)) * .07 * walk;
+    body.rotation.x = walk * .08;
+    // standing around, she waves now and then
+    if (!walk && !talking && t % 9 < 1.5) arms[1].rotation.z = .42 + Math.sin(t % 9 / 1.5 * Math.PI) * 1.9 + Math.sin(t * 11) * .18;
   };
   return root;
 }

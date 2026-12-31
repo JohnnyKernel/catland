@@ -6,6 +6,7 @@ import { createLibrary } from './library.js';
 import { createReading } from './reading.js';
 import { createJourney } from './journey.js';
 import { createShop } from './shop.js';
+import { createWalk } from './walk.js';
 import * as cloud from './cloud.js';
 
 const $ = id => document.getElementById(id);
@@ -24,7 +25,7 @@ load();
 cloud.onAdopt(load);
 const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch {} cloud.changed(); };
 
-let lines, world, program, reading, journey, shop, step = null, turn = 0, current = null;
+let lines, world, program, reading, journey, shop, walk, step = null, turn = 0, current = null;
 
 // ---------- screen ----------
 function speak(...ids) {
@@ -249,7 +250,7 @@ function swap(blocks, word) {
 const solvedIn = place => TASKS[place].filter(t => S.done[t.id]).length;
 const solvedAll = () => solvedIn('targ') + solvedIn('lib');
 
-function reset() { turn++; step = {}; journey.progress(); $('win').hidden = true; world.clearProps(); note(''); $('show').textContent = ''; buttons('choices', []); buttons('actions', []); }
+function reset() { walk?.stop(); turn++; step = {}; journey.progress(); $('win').hidden = true; world.clearProps(); note(''); $('show').textContent = ''; buttons('choices', []); buttons('actions', []); }
 const lanterns = () => Math.min(8, Math.max(solvedAll(), program.placesStarted()));
 
 const library = createLibrary({
@@ -262,7 +263,7 @@ function square(line = 'map') {
   speak(line); journey.hud();
   buttons('choices', program.classes.map((name, g) => [name, () => program.open(g), 'lamp']));
   const event = shop.banner();
-  buttons('actions', [...(event ? [[event, () => shop.open(), 'lamp big']] : []), ['▶ Ucz się dalej', carryOn, 'lamp big'], ['🐱 Cat Shop', () => shop.open(), 'lamp'], ['Nauka czytania', () => reading.menu(), 'quiet'], ['Czytelnia lektur', () => library.open(), 'quiet'], [`Pierwszy dzień ${solvedAll()}/8`, firstDay, 'quiet']]);
+  buttons('actions', [...(event ? [[event, () => shop.open(), 'lamp big']] : []), ['▶ Ucz się dalej', carryOn, 'lamp big'], ['🚶 Spacer i literki', () => walk.start(), 'lamp big'], ['🐱 Cat Shop', () => shop.open(), 'lamp'], ['Nauka czytania', () => reading.menu(), 'quiet'], ['Czytelnia lektur', () => library.open(), 'quiet'], [`Pierwszy dzień ${solvedAll()}/8`, firstDay, 'quiet']]);
   world.lights(lanterns());
   note(lanterns() === 8 ? 'Wszystkie latarnie świecą!' : `Świecące latarnie: ${lanterns()} z 8`);
   go('square');
@@ -342,6 +343,7 @@ async function start() {
     world = createWorld($('view'), 8);
     shop = createShop({ $, journey, save, note, buttons, go, reset, layout, square, turn: () => turn, world: () => world, setCurrent: c => current = c });
     shop.dressUp();
+    walk = createWalk({ $, world, journey: () => journey, reset, openShop: () => shop.open(), square: () => square(), setCurrent: c => current = c });
   } catch (e) {
     console.error(e); $('start').textContent = 'Nie udało się wczytać gry'; return;
   }
@@ -375,6 +377,6 @@ async function start() {
     if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Dotknij jeszcze raz, żeby skasować'; return; }
     S = Object.assign(fresh(), { muted: S.muted }); save(); journey.hud(); world.lights(0); $('parents').hidden = true; square();
   };
-  window.__game = { state: () => S, world, program, reading, journey, shop };
+  window.__game = { state: () => S, world, program, reading, journey, shop, walk };
 }
 start();
