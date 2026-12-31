@@ -367,6 +367,7 @@ async function start() {
   soundLabel();
   $('sound').onclick = () => { S.muted = !S.muted; sound.setMuted(S.muted); soundLabel(); save(); };
   $('home').onclick = () => square();
+  $('shopBtn').onclick = () => { $('win').hidden = true; $('parents').hidden = true; shop.open(); };
   $('forParents').onclick = () => { report(); cloudPanel(); $('reset').textContent = 'Zacznij od nowa'; delete $('reset').dataset.sure; $('parents').hidden = false; };
   $('close').onclick = () => $('parents').hidden = true;
   $('reset').onclick = e => {

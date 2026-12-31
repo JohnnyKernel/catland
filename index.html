@@ -111,6 +111,7 @@ button{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webk
 .item{display:flex;align-items:center;gap:10px;text-align:left;font-size:1.05rem;padding:6px 12px 6px 6px}.item b{white-space:nowrap}.item span{flex:1}
 .item img{width:64px;height:64px;flex:none;border-radius:14px;background:linear-gradient(#6a5a96,#453a6c);pointer-events:none}
 .item.poor{opacity:.6}
+@media (max-width:460px){#bar{gap:5px}#bar button{min-width:40px;padding:0 6px}#bar #hud{gap:7px;padding:0 8px;font-size:.98rem}}
 </style>
 </head>
 <body>
@@ -119,7 +120,7 @@ button{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webk
   <div><h1>Catland</h1><p>Szkoła pod Siedmioma Wąsami. Od zerówki do klasy ósmej.</p><p id="streakTitle"></p></div>
   <div><button id="start" class="lamp" disabled>Wczytuję…</button></div>
 </div>
-<div id="bar" hidden><button id="hud" aria-label="Mój postęp"></button><button id="home" aria-label="Plac" title="Plac">🏠</button><button id="forParents" aria-label="Dla rodzica" title="Dla rodzica">👪</button><button id="sound">🔊</button></div>
+<div id="bar" hidden><button id="hud" aria-label="Mój postęp"></button><button id="shopBtn" aria-label="Cat Shop" title="Cat Shop">🐱</button><button id="home" aria-label="Plac" title="Plac">🏠</button><button id="forParents" aria-label="Dla rodzica" title="Dla rodzica">👪</button><button id="sound">🔊</button></div>
 <div id="card" class="panel" hidden><small id="who"></small><button id="again" aria-label="Przeczytaj pytanie" title="Przeczytaj pytanie">🔊</button><p id="text"></p><div id="show"></div><div id="track" hidden><i></i></div></div>
 <div id="dock" class="panel" hidden><div id="note" role="status"></div><div id="wait" hidden></div><div class="row" id="choices"></div><div class="row" id="actions"></div></div>
 <div id="toast" role="status"></div>
