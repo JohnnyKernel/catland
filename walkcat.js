@@ -30,16 +30,19 @@ function modelled(model, { base, mark, belly = '#f6e7cf', kind = 'plain', scarf,
   const phase = Math.random() * 6;
   root.userData.walk = 0;
   root.userData.tick = t => {
-    const walk = root.userData.walk;
-    for (const l of legs) {
-      l.leg.rotation.x = Math.sin(t * 11 + l.phase) * .5 * walk;
-      l.leg.position.y = l.y + Math.max(0, Math.cos(t * 11 + l.phase)) * .06 * walk;
-    }
-    body.position.y = Math.abs(Math.sin(t * 11)) * .022 * walk;
-    head.position.set(0, .88 + Math.sin(t * 22) * .01 * walk + Math.sin(t * 1.8 + phase) * .006, .45);
-    head.rotation.z = Math.sin(t * .7 + phase) * .06 * (1 - walk);
-    part.tail.rotation.z = Math.sin(t * (walk ? 6 : 1.6) + phase) * .22;
-    part.tail.rotation.x = -walk * .15;
+    const { walk, step = 0, sit = 0, look = 0 } = root.userData;
+    legs.forEach((l, i) => {
+      // sitting down, the front legs stay upright and the back ones fold forward
+      l.leg.rotation.x = Math.sin(step + l.phase) * .5 * walk + (i < 2 ? .5 : -.8) * sit;
+      l.leg.position.y = l.y + Math.max(0, Math.cos(step + l.phase)) * .07 * walk;
+    });
+    body.rotation.x = -.5 * sit;
+    body.position.y = Math.abs(Math.sin(step)) * .025 * walk - .09 * sit;
+    body.rotation.z = Math.sin(step) * .03 * walk;
+    head.position.set(0, .88 + Math.sin(step * 2) * .01 * walk + Math.sin(t * 1.8 + phase) * .006, .45);
+    head.rotation.set(.5 * sit, look, Math.sin(t * .7 + phase) * .06 * (1 - walk));
+    part.tail.rotation.z = Math.sin(t * (1.6 + walk * 3) + phase) * (.22 + .1 * sit);
+    part.tail.rotation.x = -walk * .15 + sit * .2;
   };
   return root;
 }
@@ -86,13 +89,13 @@ function felted(model, { base, mark, belly = '#f6e7cf', kind = 'plain', scarf, c
   root.userData.walk = 0;
   root.userData.tick = t => {
     model.userData.tick(t, false);                           // blinking
-    const walk = root.userData.walk;
-    head.position.set(0, .86 + Math.sin(t * 22) * .012 * walk + Math.sin(t * 1.8 + phase) * .006, .43);
+    const { walk, step = 0 } = root.userData;
+    head.position.set(0, .86 + Math.sin(step * 2) * .012 * walk + Math.sin(t * 1.8 + phase) * .006, .43);
     for (const l of legs) {
-      l.leg.rotation.x = Math.sin(t * 11 + l.phase) * .65 * walk;
-      l.leg.position.y = .4 + Math.max(0, Math.cos(t * 11 + l.phase)) * .07 * walk;
+      l.leg.rotation.x = Math.sin(step + l.phase) * .65 * walk;
+      l.leg.position.y = .4 + Math.max(0, Math.cos(step + l.phase)) * .07 * walk;
     }
-    body.position.y = Math.abs(Math.sin(t * 11)) * .025 * walk;
+    body.position.y = Math.abs(Math.sin(step)) * .025 * walk;
     tail.forEach((j, i) => j.rotation.z = Math.sin(t * (walk ? 6 : 1.6) + phase - i * .5) * .1);
   };
   return root;

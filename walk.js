@@ -7,6 +7,7 @@ import { loadModels } from './models.js';
 import * as deco from './decor.js';
 import { buildLand, RIM } from './land.js';
 import { createQuests } from './quest.js';
+import { createHerd } from './catmind.js';
 import * as sound from './sound.js';
 
 const V = THREE.Vector3;
@@ -26,7 +27,7 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
   const fingers = new Map();                       // on the picture: two of them pinch
   let zoom = 1, spread = 0;
   const zoomTo = z => zoom = THREE.MathUtils.clamp(z, .75, 1.7);
-  let land, marker, quests, near = null, found = 0, held = null, best = 0, stuck = 0;
+  let herd, land, marker, quests, near = null, found = 0, held = null, best = 0, stuck = 0;
 
   function build() {
     garden = new THREE.Group(); garden.position.x = HOME; world.scene.add(garden); moving = [];
@@ -112,6 +113,7 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     noShadows(garden);
     friends.forEach((c, i) => { c.position.set(0, 0, 6 + i); shade(c, .5); noShadows(c); garden.add(c); });
 
+    herd = createHerd(() => [pet, ...friends], push);
     hero = girl(); noShadows(hero); garden.add(hero); shade(hero, .6);
   }
 
@@ -161,6 +163,7 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     quests.stop(); game = null; clearLetters(); $('walkMap').hidden = true; hasGoal = false; speed.set(0, 0, 0);
     hero.position.set(x, 0, z); trail.length = 0; jump = .001; sound.fx('jump');
     [pet, ...friends].forEach((c, i) => c.position.set(x + (i % 2 ? .7 : -.7), 0, z + .8 + i * .5));
+    herd.settle();
     const at = garden.localToWorld(new V(x, 0, z)); world.camera.position.set(at.x, 7, at.z + 9);
     hud('Spacer po Catlandii'); $('walkHint').textContent = ''; $('walkPlay').hidden = false;
   }
@@ -294,28 +297,12 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     hero.userData.walk = jump ? 0 : pace;
     hero.userData.tick(t, false);
 
-    // the cats trot after her in a line, the kitten first, along the path she took
+    // the cats keep her company, each in its own way, along the path she took
     if (!trail.length || Math.hypot(p.x - trail[0].x, p.z - trail[0].z) > .15) { trail.unshift({ x: p.x, z: p.z }); trail.length = Math.min(trail.length, 80); }
     // places far off are not drawn, and stand still
     for (const zone of land.zones) { zone.g.visible = Math.hypot(zone.x - p.x, zone.z - p.z) < 30 * Math.max(1, zoom); if (zone.g.visible) zone.moving.forEach(f => f(t)); }
     quests.update(dt, p); collect(t, p);
-    [pet, ...friends].forEach((c, i) => {
-      let need = 1.15 + i * 1.05, from = p, to = p;
-      for (const point of trail) {
-        const gap = Math.hypot(point.x - from.x, point.z - from.z);
-        if (gap >= need && gap > 0) { to = { x: from.x + (point.x - from.x) / gap * need, z: from.z + (point.z - from.z) / gap * need }; break; }
-        need -= gap; from = to = point;
-      }
-      const dx = to.x - c.position.x, dz = to.z - c.position.z, far = Math.hypot(dx, dz);
-      let going = 0;
-      if (far > .08) {
-        const step = Math.min(far, dt * Math.min(5.5, .8 + far * 4));
-        c.position.x += dx / far * step; c.position.z += dz / far * step; going = Math.min(1, step / Math.max(dt, .001) / 2.5);
-        turnTo(c, Math.atan2(dx, dz), Math.min(1, dt * 10));
-      }
-      c.userData.walk += (going - c.userData.walk) * Math.min(1, dt * 12);
-      c.userData.tick(t);
-    });
+    herd.update(dt, t, p, pace, trail, !!quests.game);
 
     for (const b of balls) {
       const q = b.obj.position;
