@@ -297,6 +297,7 @@ async function play(place, i) {
   await TASKS[place][i].run(t);
   if (t !== turn) return;
   step.tap = null;
+  journey.right(S.done[current.id] ? 5 : 10);
   S.done[current.id] = true; save();
   world.lights(lanterns());
   sound.fx('win'); note('Zapaliła się latarnia!', 'good'); sound.say(PRAISE[place], 'lantern');
