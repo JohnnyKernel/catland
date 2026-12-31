@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#232250">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Catland – szkoła pod Siedmioma Wąsami</title>
+<meta name="claude:search" content="Polska gra edukacyjna 3D dla dzieci: Alicja i koci nauczyciele w krainie Catland. Zadania z lektorem od zerówki do klasy VIII, trening matematyczny i czytelnia darmowych lektur.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+:root{--night:rgba(30,24,60,.84);--edge:rgba(255,233,200,.22);--paper:#fff4e2;--lamp:#ffc04d;--soft:#cdc3ea;--mint:#5fd0b0}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#232250;color:var(--paper);font:17px/1.4 "Atkinson Hyperlegible",system-ui,sans-serif}
+[hidden]{display:none!important}
+#view{position:fixed;inset:0;touch-action:none}#view canvas{display:block}
+button{font:800 1.15rem "Baloo 2",system-ui,sans-serif;color:var(--paper);background:var(--night);border:1px solid var(--edge);border-radius:16px;min-height:48px;padding:6px 18px;cursor:pointer}
+button:active{transform:translateY(2px)}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.lamp{background:linear-gradient(#ffd678,#f3a51f);color:#2d1800;border-color:#ffe4a8;box-shadow:0 4px 0 #8f560a}
+.tile{background:linear-gradient(#fffaf0,#efd9b8);color:#2d1a3e;box-shadow:0 4px 0 #8a6a52;font-size:1.9rem;min-width:78px;min-height:64px}
+h1,h2{font-family:"Baloo 2",system-ui,sans-serif;margin:0;line-height:1}
+.panel{background:var(--night);border:1px solid var(--edge);border-radius:22px;box-shadow:0 14px 36px rgba(8,4,30,.4)}
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6vh 20px 5vh;text-align:center;background:linear-gradient(rgba(14,10,40,.6),transparent 28%,transparent 76%,rgba(14,10,40,.7))}
+#title h1{font-size:clamp(3.8rem,14vw,8rem);color:#ffdf9a;text-shadow:0 0 40px rgba(255,176,60,.55)}
+#title p{margin:0;font-size:1.15rem}
+#start{font-size:1.7rem;padding:8px 60px}
+#bar{position:fixed;top:10px;right:10px;display:flex;gap:8px;z-index:2}#bar button{min-height:40px;font-size:.95rem;padding:2px 14px}
+#card{position:fixed;top:60px;left:50%;transform:translateX(-50%);width:min(660px,calc(100% - 20px));padding:10px 16px;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center}
+#card small{font-weight:700;color:var(--lamp)}#card p{margin:0;grid-column:1;font:600 1.3rem/1.3 "Baloo 2",system-ui,sans-serif}
+#again{grid-column:2;grid-row:1/3;font-size:1.5rem;min-width:52px;padding:2px 10px}
+.choice{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+.choice.wide{flex-direction:row;width:100%}.choice.wide .opt{flex:1;width:auto;min-width:0}
+.choice:has(>button[hidden]){display:none}
+.say{min-height:40px;padding:2px 10px;font-size:1.1rem;flex:none}
+.choice.wide .say{min-width:48px}
+#dock{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);width:min(660px,calc(100% - 20px));padding:12px;display:flex;flex-direction:column;gap:10px;align-items:center}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.row:empty{display:none}
+#dock{max-height:56vh;overflow-y:auto}
+#show{grid-column:1/3;font:800 1.7rem/1.3 "Baloo 2",system-ui,sans-serif;color:var(--lamp);text-align:center;white-space:pre-wrap}#show:empty{display:none}
+.opt{width:100%;background:linear-gradient(#fffaf0,#efd9b8);color:#2d1a3e;box-shadow:0 3px 0 #8a6a52;font-size:1.1rem;line-height:1.25}
+.quiet{font-size:1rem}
+#line{font:800 1.2rem/1.5 "Baloo 2",system-ui,sans-serif;text-align:center}
+details{margin:8px 0;border:1px solid var(--edge);border-radius:12px;padding:6px 12px}summary{cursor:pointer;font-weight:700}
+.done{color:var(--mint)}.off{color:var(--soft)}
+#note{font:800 1.15rem "Baloo 2",system-ui,sans-serif;text-align:center}
+#note.good{color:var(--mint)}#note.bad{color:#ffa98f}
+.shake{animation:shake .4s}@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+#parents{position:fixed;inset:0;overflow:auto;padding:60px 14px;background:rgba(14,10,40,.75);z-index:3}
+#parents>div{max-width:620px;margin:auto;padding:22px}
+#library{position:fixed;inset:0;overflow-x:hidden;overflow-y:auto;padding:14px 10px;background:rgba(14,10,40,.85);z-index:4}
+#library>div{max-width:660px;margin:auto;padding:18px}
+#shelf{display:flex;flex-direction:column;gap:8px}
+#page{white-space:pre-wrap;overflow-wrap:anywhere;font-size:1.15rem;line-height:1.6;margin:14px 0}
+button:disabled{opacity:.4;cursor:default}
+li{margin:6px 0}
+@media(max-width:600px){#card p{font-size:1.1rem}.tile{min-width:66px;min-height:56px;font-size:1.6rem}#again{font-size:1.3rem}button{font-size:1.05rem}}
+@media(prefers-reduced-motion:reduce){.shake{animation:none}}
+button{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#bar{top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;justify-content:flex-end;align-items:center}
+#bar button{min-width:44px;min-height:44px;padding:0 10px;font-size:1.25rem}
+#bar #hud{margin-right:auto;display:flex;gap:12px;font-size:1.05rem;white-space:nowrap;padding:0 14px;background:linear-gradient(90deg,#f3a51f var(--goal,0%),transparent 0) bottom/100% 5px no-repeat,var(--night)}
+#hud .cold{filter:grayscale(1);opacity:.6}
+#card{top:calc(60px + env(safe-area-inset-top))}
+#dock{bottom:calc(8px + env(safe-area-inset-bottom));max-height:52vh;max-height:52dvh;overscroll-behavior:contain}
+#track{grid-column:1/3;height:10px;border-radius:5px;background:rgba(255,255,255,.14);overflow:hidden}
+#track i,.meter i{display:block;height:100%;width:0;background:var(--mint);transition:width .4s}
+.meter{height:14px;border-radius:7px;background:rgba(255,255,255,.14);overflow:hidden}
+.big{width:100%;font-size:1.35rem;min-height:58px}
+.node{width:76px;height:70px;border-radius:50%;padding:0;background:linear-gradient(#5a5490,#433d74);box-shadow:0 7px 0 #2a2552;font-size:1.3rem}
+.node.won{background:linear-gradient(#ffd678,#f3a51f);color:#2d1800;box-shadow:0 7px 0 #8f560a}
+.node.now{background:linear-gradient(#7fe8cb,#38b898);color:#062a20;box-shadow:0 7px 0 #1f7560;animation:bob 1.4s ease-in-out infinite}
+.opt.won{background:linear-gradient(#ffd678,#f3a51f)}.opt.now{outline:3px solid var(--mint)}
+/* the path winds, one step per line */
+#choices:has(>.node){flex-direction:column;align-items:center;flex-wrap:nowrap;gap:14px;padding:6px 0 10px}
+#choices:has(>.node)>*{flex:none}
+#choices>.node:nth-child(8n+2),#choices>.node:nth-child(8n+4){translate:52px 0}
+#choices>.node:nth-child(8n+3){translate:80px 0}
+#choices>.node:nth-child(8n+6),#choices>.node:nth-child(8n){translate:-52px 0}
+#choices>.node:nth-child(8n+7){translate:-80px 0}
+@keyframes bob{50%{scale:1.09}}
+#toast{position:fixed;left:50%;top:calc(58px + env(safe-area-inset-top));translate:-50% 0;z-index:6;pointer-events:none;opacity:0;font:800 1.5rem "Baloo 2",system-ui,sans-serif;color:#2d1800;background:var(--lamp);border-radius:30px;padding:6px 20px;width:max-content;max-width:94vw;text-align:center;line-height:1.2}
+#toast.pop{animation:pop 1.6s ease-out}@keyframes pop{0%{opacity:0;transform:translateY(20px) scale(.7)}15%,75%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-30px)}}
+#win,#journey{position:fixed;inset:0;overflow:auto;z-index:5;background:rgba(14,10,40,.88);padding:calc(14px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));display:flex}
+#win>div,#journey>div{width:100%;max-width:480px;margin:auto;padding:20px;display:flex;flex-direction:column;gap:14px;text-align:center}
+#winStats{display:flex;gap:10px}#winStats div{flex:1;border:2px solid var(--lamp);border-radius:16px;padding:10px 4px}#winStats b{display:block;font:800 1.5rem "Baloo 2",system-ui,sans-serif;color:var(--lamp)}
+#jWeek{display:flex;gap:6px;justify-content:center}#jWeek div{width:40px;font-size:.85rem}#jWeek i{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.1);font-style:normal}
+#jWeek .hit i{background:var(--lamp)}
+#jQuests{list-style:none;margin:0;padding:0;text-align:left}
+@media(orientation:landscape) and (max-height:520px){
+#card{left:calc(8px + env(safe-area-inset-left));transform:none;width:44%;max-height:calc(100dvh - 70px);overflow:auto}
+#dock{left:auto;right:calc(8px + env(safe-area-inset-right));transform:none;width:50%;max-height:calc(100dvh - 70px)}
+#title{padding:3vh 20px}#title h1{font-size:3.6rem}}
+@media(prefers-reduced-motion:reduce){.node.now,#toast.pop{animation:none}#toast.pop{opacity:1}}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="title">
+  <div><h1>Catland</h1><p>Szkoła pod Siedmioma Wąsami. Od zerówki do klasy ósmej.</p><p id="streakTitle"></p></div>
+  <div><button id="start" class="lamp" disabled>Wczytuję…</button></div>
+</div>
+<div id="bar" hidden><button id="hud" aria-label="Mój postęp"></button><button id="home" aria-label="Plac" title="Plac">🏠</button><button id="forParents" aria-label="Dla rodzica" title="Dla rodzica">👪</button><button id="sound">🔊</button></div>
+<div id="card" class="panel" hidden><small id="who"></small><button id="again" aria-label="Przeczytaj pytanie" title="Przeczytaj pytanie">🔊</button><p id="text"></p><div id="show"></div><div id="track" hidden><i></i></div></div>
+<div id="dock" class="panel" hidden><div id="note" role="status"></div><div class="row" id="choices"></div><div class="row" id="actions"></div></div>
+<div id="toast" role="status"></div>
+<div id="win" hidden><div class="panel"><h2 id="winTitle"></h2><div id="winStats"></div><p id="winNote"></p><button id="winNext" class="lamp big">Dalej</button></div></div>
+<div id="journey" hidden><div class="panel">
+  <h2 id="jLevel"></h2><div id="jBar" class="meter"><i></i></div><div id="jXp"></div>
+  <h3 id="jStreak"></h3><div id="jWeek"></div>
+  <div>Cel dnia</div><div class="row" id="jGoals"><button data-goal="10">10 XP</button><button data-goal="20">20 XP</button><button data-goal="50">50 XP</button></div>
+  <h3>Misje dnia</h3><ul id="jQuests"></ul>
+  <button id="jFreeze" class="quiet"></button><button id="jReview" class="quiet"></button>
+  <button id="jClose" class="lamp">Wracam do gry</button>
+</div></div>
+<div id="parents" hidden><div class="panel">
+  <h2>Dla rodzica</h2>
+  <p>Pierwszy dzień to zadania z klasy 1. Obok każdego widać, czy dziecko zrobiło je od razu, czy po kilku próbach.</p>
+  <h3>Pierwszy dzień</h3>
+  <ul id="report"></ul>
+  <h3>Cały program: zerówka i klasy I–VIII</h3>
+  <div id="map"></div>
+  <p><b>W domu:</b> poproście dziecko, żeby przed obiadem policzyło łyżki na stole i powiedziało, ile będzie, gdy przyjdzie jeszcze jeden gość.</p>
+  <div class="row"><button id="close">Wróć do gry</button><button id="reset">Zacznij od nowa</button></div>
+</div></div>
+<div id="library" hidden><div class="panel">
+  <h2>Czytelnia</h2>
+  <div class="row"><button id="libBack">Wstecz</button></div>
+  <div id="shelf"></div>
+  <div id="reader" hidden>
+    <h3 id="bookTitle"></h3>
+    <div id="page"></div>
+    <div class="row"><button id="pagePrev">Poprzednia</button><span id="pageInfo"></span><button id="pageNext" class="lamp">Następna</button></div>
+  </div>
+  <p class="off">Teksty pochodzą z serwisu Wolne Lektury (wolnelektury.pl). Informacja o licencji jest na ostatniej stronie każdej książki.</p>
+</div></div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,166 @@
+{
+ "intro1": {
+  "who": "narrator",
+  "text": "To jest Catland. Koty od zawsze pilnują tu latarni wiedzy."
+ },
+ "intro2": {
+  "who": "narrator",
+  "text": "Ale w nocy przyszła Wielka Mgła i zgasiła prawie wszystkie."
+ },
+ "intro3": {
+  "who": "alicja",
+  "text": "Cześć! Jestem Alicja. Dziś pierwszy raz idę do tej szkoły. Pomożesz mi?"
+ },
+ "map": {
+  "who": "alicja",
+  "text": "Dokąd idziemy?"
+ },
+ "targHello": {
+  "who": "liczydlo",
+  "text": "Witaj! Jestem Liczydło. Mgła pomieszała mi wszystkie ryby."
+ },
+ "libHello": {
+  "who": "literka",
+  "text": "Dzień dobry. Jestem pani Literka. Mgła porozrzucała mi litery."
+ },
+ "targDone": {
+  "who": "liczydlo",
+  "text": "Wspaniale! Na targu znowu jest porządek."
+ },
+ "libDone": {
+  "who": "literka",
+  "text": "Pięknie! W bibliotece znowu jasno."
+ },
+ "m1": {
+  "who": "liczydlo",
+  "text": "Włóż do koszyka siedem rybek. Dotykaj rybek na straganie."
+ },
+ "m1h": {
+  "who": "liczydlo",
+  "text": "Licz po kolei. Każda ryba to jeden."
+ },
+ "m2": {
+  "who": "liczydlo",
+  "text": "W koszyku było osiem ryb. Przyniosłem jeszcze pięć. Ile jest teraz?"
+ },
+ "m2h": {
+  "who": "liczydlo",
+  "text": "Zacznij od ośmiu i dolicz pięć."
+ },
+ "m3": {
+  "who": "alicja",
+  "text": "Na straganie było piętnaście ryb. Kot zjadł sześć. Myślę, że zostało dziesięć. Dobrze liczę?"
+ },
+ "m3b": {
+  "who": "alicja",
+  "text": "Oj! To ile ryb zostało?"
+ },
+ "m3yes": {
+  "who": "alicja",
+  "text": "Hmm, policzmy jeszcze raz, razem."
+ },
+ "m3h": {
+  "who": "liczydlo",
+  "text": "Od piętnastu zabierz pięć, a potem jeszcze jedną."
+ },
+ "m4": {
+  "who": "liczydlo",
+  "text": "Kotek skacze po dachówkach co dwie. Na której wyląduje po czterech skokach?"
+ },
+ "m4h": {
+  "who": "liczydlo",
+  "text": "Dwa, cztery, i tak dalej. Policz cztery skoki."
+ },
+ "p1": {
+  "who": "literka",
+  "text": "Posłuchaj: ryba. Na jaką literę zaczyna się to słowo?"
+ },
+ "p1b": {
+  "who": "literka",
+  "text": "A teraz: kot. Na jaką literę się zaczyna?"
+ },
+ "p1c": {
+  "who": "literka",
+  "text": "I jeszcze: dom. Jaka litera jest pierwsza?"
+ },
+ "p1h": {
+  "who": "literka",
+  "text": "Powiedz słowo powoli i posłuchaj samego początku."
+ },
+ "p2": {
+  "who": "literka",
+  "text": "Ułóż z klocków słowo: kot."
+ },
+ "p2b": {
+  "who": "literka",
+  "text": "A teraz trudniejsze słowo: ryba."
+ },
+ "p2h": {
+  "who": "literka",
+  "text": "Która głoska jest teraz? Powiedz słowo powoli."
+ },
+ "p3": {
+  "who": "literka",
+  "text": "Jaki znak postawić na końcu? Czy lubisz mleko"
+ },
+ "p3b": {
+  "who": "literka",
+  "text": "A tutaj? Kot śpi na dachu"
+ },
+ "p3h": {
+  "who": "literka",
+  "text": "Czy to jest pytanie, czy zwykłe zdanie?"
+ },
+ "p4": {
+  "who": "alicja",
+  "text": "Chciałam napisać: dom. Czy dobrze mi wyszło?"
+ },
+ "p4b": {
+  "who": "alicja",
+  "text": "Ojej, pomyliłam się. Pomóż mi ułożyć to dobrze."
+ },
+ "p4yes": {
+  "who": "alicja",
+  "text": "Przeczytaj jeszcze raz moje klocki, litera po literze."
+ },
+ "right": {
+  "who": "alicja",
+  "text": "Tak! Udało się!"
+ },
+ "right2": {
+  "who": "liczydlo",
+  "text": "Brawo! Świetne liczenie."
+ },
+ "right3": {
+  "who": "literka",
+  "text": "Bardzo dobrze!"
+ },
+ "more": {
+  "who": "liczydlo",
+  "text": "Jeszcze za mało ryb."
+ },
+ "less": {
+  "who": "liczydlo",
+  "text": "Za dużo ryb."
+ },
+ "again": {
+  "who": "liczydlo",
+  "text": "Jeszcze nie. Policzmy spokojnie."
+ },
+ "againL": {
+  "who": "literka",
+  "text": "Jeszcze nie. Spróbuj jeszcze raz."
+ },
+ "lantern": {
+  "who": "narrator",
+  "text": "Zapaliła się latarnia!"
+ },
+ "end": {
+  "who": "narrator",
+  "text": "Wszystkie latarnie świecą. Mgła uciekła z Catland!"
+ },
+ "home": {
+  "who": "alicja",
+  "text": "A w domu policz, ile łyżek leży na stole przed obiadem."
+ }
+}
