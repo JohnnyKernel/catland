@@ -68,10 +68,10 @@ export function cat({ base, mark, kind = 'plain', belly = '#f6e7cf', size = 1, g
   const coat = felt('#ffffff', { map: fur(kind, base, mark || base) }), plain = felt(base), pale = felt(belly);
   lathe([[0, 0], [.46, .03], [.55, .26], [.5, .55], [.34, .84], [.2, .98], [0, 1]], coat, 0, .04, 0, body).scale.set(plump, 1, plump);
   ball(.3, pale, 0, .46, .27 * plump, body, 1.05 * plump, 1.35, .8);
+  const paws = [];
   for (const s of [-1, 1]) {
     ball(.19, plain, s * .34 * plump, .16, .26, body, 1, .85, 1.35);          // haunches and feet
-    capsule(.085, .34, plain, s * .17, .34, .44 * plump, body);
-    ball(.11, pale, s * .17, .1, .5 * plump, body, 1, .75, 1.2);
+    paws.push({ s, leg: capsule(.085, .34, plain, s * .17, .34, .44 * plump, body), toe: ball(.11, pale, s * .17, .1, .5 * plump, body, 1, .75, 1.2) });
   }
   const head = new THREE.Group(); head.position.set(0, 1.28, .04); body.add(head);
   ball(.46, coat, 0, 0, 0, head, 1.1, .95, .98);
@@ -104,7 +104,17 @@ export function cat({ base, mark, kind = 'plain', belly = '#f6e7cf', size = 1, g
   }
   root.scale.setScalar(size);
   const phase = rnd() * 6;
+  Object.assign(root.userData, { head, body, claw: 0 });
   root.userData.tick = (t, talking) => {
+    // scratching: the front paws reach up and pull down in turn
+    const claw = root.userData.claw;
+    if (claw > 0) root.userData.claw = Math.max(0, claw - .025);
+    const reach = Math.min(1, claw * 2);
+    for (const { s, leg, toe } of paws) {
+      const beat = Math.sin(t * 16 + (s > 0 ? Math.PI : 0)) * .16 * reach;
+      leg.position.set(s * .17, .34 + reach * .42 + beat, .44 * plump + reach * .16); leg.rotation.x = -reach * .9;
+      toe.position.set(s * .17, .1 + reach * .88 + beat, .5 * plump + reach * .3);
+    }
     tail.forEach((j, i) => j.rotation.z = Math.sin(t * 1.6 + phase - i * .55) * .14);
     head.rotation.z = Math.sin(t * .7 + phase) * .05;
     head.position.y = 1.28 + (talking ? Math.abs(Math.sin(t * 9)) * .045 : Math.sin(t * 1.8 + phase) * .008);

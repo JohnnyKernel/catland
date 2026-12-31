@@ -18,8 +18,7 @@ export async function createReading(ui) {
     network: 'Do słuchania potrzebny jest internet.',
   };
   // the microphone button next to "Dalej"
-  function microphone(text, paid) {
-    if (!mic.canListen) return;
+  function microphone(text, passed) {
     const b = document.createElement('button');
     b.className = 'lamp mic'; b.textContent = '🎤 Czytam';
     b.onclick = async () => {
@@ -41,7 +40,7 @@ export async function createReading(ui) {
       }));
       if (r.share >= .75) {
         sound.fx('win'); ui.note('Pięknie przeczytane!', 'good');
-        if (!paid.done) { paid.done = true; ui.journey.right(10); }
+        if (b.isConnected) { b.remove(); ui.journey.right(10); passed(); }
       } else ui.note('Nie wszystko usłyszałam. Spróbuj jeszcze raz albo idź dalej.', 'bad');
     };
     ui.$('actions').prepend(b); ui.layout();
@@ -100,8 +99,7 @@ export async function createReading(ui) {
     });
     // one word at a time, read into the microphone
     if (mic.canListen) for (const word of shuffle(words.filter(w => w.length > 2)).slice(0, 3)) steps.push(next => {
-      screen(who, 'Przeczytaj słowo na głos.', { show: word, speaker: [key(word)] });
-      ui.buttons('choices', []); actions(next); microphone(word, {});
+      aloud(() => screen(who, 'Przeczytaj słowo na głos.', { show: word, speaker: [key(word)] }), word, next);
     });
     for (const word of shuffle(words).slice(0, 4)) steps.push(next => {
       screen(who, 'Posłuchaj i znajdź to słowo.', { speaker: [key(word)], auto: [key(word)] });
@@ -127,11 +125,29 @@ export async function createReading(ui) {
     run(steps, `cz-${i}`);
   }
 
+  // With a microphone there is no clicking past: "Dalej" appears only once the text was heard.
+  // For a phone that will not listen, a grown-up can pass it by answering a times table.
+  function aloud(render, text, next, gate = true) {
+    render();
+    if (!mic.canListen) return actions(next, 'Przeczytane');
+    const leave = ['Lekcje', menu, 'quiet'];
+    const unlock = () => { ui.buttons('actions', [['Dalej', next, 'lamp'], leave]); ui.layout(); };
+    ui.buttons('actions', [leave, ...(gate ? [['Rodzic: pomiń', () => {
+      const x = 6 + Math.floor(Math.random() * 4), y = 6 + Math.floor(Math.random() * 4), right = x * y;
+      mic.stop(); ui.note(`Dla rodzica: ile to ${x} × ${y}?`);
+      ui.buttons('choices', shuffle([right, right + x, right - y, right + 2]).map(n => [String(n), () =>
+        n === right ? next() : (aloud(render, text, next, false), ui.note('Przeczytaj na głos, dasz radę!'))]));
+      ui.layout();
+    }, 'quiet']] : [])]);
+    microphone(text, unlock); ui.layout();
+  }
+
   // the child reads first: nothing is said until a word or the speaker is touched
   function sentence(who, instruction, text, next) {
-    screen(who, instruction, { show: text, speaker: [key(text)] });
-    listen(text.split(' ').filter(esc).map(w => [w.replace(/[.,!?„”]/g, ''), esc(w)]), 'quiet');
-    actions(next, 'Przeczytane'); microphone(text, {});
+    aloud(() => {
+      screen(who, instruction, { show: text, speaker: [key(text)] });
+      listen(text.split(' ').filter(esc).map(w => [w.replace(/[.,!?„”]/g, ''), esc(w)]), 'quiet');
+    }, text, next);
   }
 
   function story(i) {

@@ -1,6 +1,7 @@
 // The island at dusk: square with the school, the fish market and the library. Lanterns light up with progress.
 import * as THREE from './lib/three.module.js';
 import { felt, gloss, glow, mesh, ball, cyl, capsule, rbox, cat, girl, fish, sign, block, paint, rnd } from './toys.js';
+import { makePet, makePost, makeToys } from './pet.js';
 
 const V = THREE.Vector3;
 const AT = { square: 0, targ: -16, lib: 16, stage: 32 };
@@ -197,6 +198,44 @@ export function createWorld(host, total) {
     desk: (i, n, z = .45) => new V(AT.lib + (i - (n - 1) / 2) * .72, 1.09, z),
   };
 
+  // the child's cat lives on the square and in the shop
+  const shop = new THREE.Group(); shop.visible = false; stage.add(shop); sets.shop = shop;
+  rbox(5.8, 3.2, .3, felt('#7a4f7a'), 0, 1.6, -1.9, shop, .14);
+  rbox(6, .22, .6, felt('#f3a51f'), 0, 3.22, -1.82, shop);
+  const shopSign = sign('CAT SHOP', 2.4, .46); shopSign.position.set(0, 2.72, -1.7); shop.add(shopSign);
+  for (let i = 0; i < 3; i++) rbox(5, .08, .34, felt('#c9a06a'), 0, .75 + i * .6, -1.62, shop);
+  for (let i = 0; i < 12; i++) ball(.15, felt(['#e8646e', '#5fb4d9', '#ffd678', '#5fd0b0'][i % 4]), -2.2 + i * .4, [.94, 1.54, 2.14][i % 3], -1.6, shop);
+  actor(girl(), -1.7, 0, -.1, .4, shop, 'alicja', [-1.25, 0, -.7]);
+  const homes = [
+    { parent: square, cat: [.85, 0, 1.15, -.25], size: .55, post: [1.55, 0, 1.0], narrow: [.6, 0, 1.25] },
+    { parent: shop, cat: [0, 0, .35, .25], size: .85, post: [1.0, 0, .2], narrow: [-.1, 0, .5] },
+  ];
+  let outfit = '', pets = [];
+  function wear(worn) {
+    const next = JSON.stringify(worn);
+    if (next === outfit) return;
+    outfit = next;
+    for (const p of pets) {
+      p.parent.remove(p.pet, p.extras);
+      actors.splice(actors.findIndex(a => a.obj === p.pet), 1);
+    }
+    pets = homes.map(h => {
+      const pet = makePet(worn), extras = new THREE.Group(), [x, y, z, turn] = h.cat;
+      pet.scale.setScalar(h.size);
+      actor(pet, x, y, z, turn, h.parent, 'pet', h.narrow);
+      const toys = makeToys(worn); toys.position.set(x, y, z); toys.scale.setScalar(h.size); extras.add(toys);
+      if (worn.post) { const post = makePost(); post.position.set(...h.post); post.scale.setScalar(h.size); extras.add(post); }
+      h.parent.add(extras);
+      return { parent: h.parent, pet, extras, turn, side: Math.atan2(h.post[0] - x, h.post[2] - z) };
+    });
+    frame();
+  }
+  function scratch() {
+    for (const p of pets) { p.pet.userData.claw = 1; p.pet.rotation.y = p.side; }
+    clearTimeout(scratch.back);
+    scratch.back = setTimeout(() => pets.forEach(p => p.pet.rotation.y = p.turn), 900);
+  }
+
   // ---------- camera ----------
   const VIEWS = {
     square: { x: AT.square, y: 1.6, w: 6.2, h: 4.4, el: 9 },
@@ -204,6 +243,7 @@ export function createWorld(host, total) {
     roof: { x: AT.targ, y: 5.2, w: 6.4, h: 2.2, el: 8 },
     lib: { x: AT.lib, y: 1.55, w: 6, h: 3.4, el: 13 },
     stage: { x: AT.stage, y: 1.55, w: 6, h: 3.4, el: 11 },
+    shop: { x: AT.stage, y: 1.15, w: 4.6, h: 2.9, el: 12 },
   };
   let view = VIEWS.square, insets = { top: 0, bottom: 0 };
   const goalCam = new V(), goalLook = new V(), look = new V();
@@ -259,7 +299,7 @@ export function createWorld(host, total) {
   }
 
   return {
-    canvas: renderer.domElement, spot, put, move, clearProps, pick,
+    canvas: renderer.domElement, spot, put, move, clearProps, pick, wear, scratch,
     get items() { return items; },
     go(name, next) { view = VIEWS[name]; if (next) insets = next; frame(); },
     lights(n) { lit = n; },
