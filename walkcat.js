@@ -15,7 +15,9 @@ function modelled(model, { base, mark, belly = '#f6e7cf', kind = 'plain', scarf,
   const part = assemble('cat', { base, mark, belly, kind });
   const head = new THREE.Group(); head.add(part.head, part.face); head.scale.setScalar(.72); body.add(head);
   const plain = cat({ base, mark, size: 1 }).userData.head.children.length;
-  for (const extra of model.userData.head.children.slice(plain)) head.add(extra);
+  // they were made for the sitting head, which is a little bigger than this one
+  const worn = new THREE.Group(); worn.scale.setScalar(.82); head.add(worn);
+  for (const extra of model.userData.head.children.slice(plain)) worn.add(extra);
   body.add(part.body, part.tail, part.legFL, part.legFR, part.legBL, part.legBR);
   if (scarf) mesh(new THREE.TorusGeometry(.14, .035, 10, 28), felt(scarf), 0, .7, .33, body).rotation.x = 1.05;
   if (coat) {

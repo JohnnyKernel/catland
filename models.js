@@ -36,7 +36,7 @@ function geometry(p, coat) {
       const [stripe, patch, light] = [0, 1, 2].map(k => p.paint[i * 3 + k] / 255);
       out.copy(base);
       if (coat.kind === 'stripes') out.lerp(mark, stripe * .9);
-      if (coat.kind === 'patches') out.lerp(p.name === 'body' || p.name === 'head' ? mark : dark, patch);
+      if (coat.kind === 'patches') out.lerp(['body', 'head', 'sit'].includes(p.name) ? mark : dark, patch);
       out.lerp(pale, light);
       // a little unevenness, as in real fur
       const fleck = .93 + .14 * Math.abs(Math.sin(i * 12.9898) * 43758.5453 % 1);
@@ -58,7 +58,7 @@ export function assemble(model, coat) {
   for (const p of parts.filter(p => p.model === model)) {
     const joint = new THREE.Group(); joint.position.set(...p.pivot);
     const m = new THREE.Mesh(geometry(p, p.fur ? coat : null), p.fur ? furry : smooth);
-    m.frustumCulled = false; joint.add(m); out[p.name] = joint;
+    m.castShadow = m.receiveShadow = true; joint.add(m); out[p.name] = joint;
   }
   return out;
 }
@@ -67,8 +67,9 @@ export function girlModel() {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const j = assemble('girl');
   body.add(j.body, j.head, j.armL, j.armR, j.legL, j.legR);
+  j.mouth.position.sub(j.head.position); j.head.add(j.mouth); j.mouth.scale.y = .01;
   root.userData.walk = 0;
-  root.userData.tick = t => {
+  root.userData.tick = (t, talking) => {
     const walk = root.userData.walk, swing = Math.sin(t * 9.5) * walk;
     j.legL.rotation.x = swing * .6; j.legR.rotation.x = -swing * .6;
     j.armL.rotation.x = -swing * .7; j.armR.rotation.x = swing * .7;
@@ -76,7 +77,9 @@ export function girlModel() {
     body.position.y = Math.abs(Math.cos(t * 9.5)) * .05 * walk;
     body.rotation.x = walk * .07;
     j.head.rotation.z = Math.sin(t * .9) * .04; j.head.rotation.y = Math.sin(t * .47) * .12 * (1 - walk);
-    if (!walk && t % 9 < 1.5) j.armR.rotation.z = Math.sin(t % 9 / 1.5 * Math.PI) * 2.2 + Math.sin(t * 11) * .15;
+    j.mouth.scale.y = talking ? .2 + Math.abs(Math.sin(t * 12)) * .8 : .01;
+    if (talking) { j.head.position.y = 1.45 + Math.abs(Math.sin(t * 8)) * .025; j.armR.rotation.z = .04 + Math.abs(Math.sin(t * 3)) * .5; }
+    else if (!walk && t % 9 < 1.5) j.armR.rotation.z = Math.sin(t % 9 / 1.5 * Math.PI) * 2.2 + Math.sin(t * 11) * .15;
   };
   return root;
 }

@@ -3,7 +3,7 @@
 import * as THREE from './lib/three.module.js';
 import { felt, gloss, glow, mesh, ball, cyl, rbox, girl, sign, paint, rnd } from './toys.js';
 import { friend, walkingPet } from './walkcat.js';
-import { loadModels, loaded, girlModel } from './models.js';
+import { loadModels } from './models.js';
 import * as deco from './decor.js';
 import * as sound from './sound.js';
 
@@ -102,7 +102,7 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     noShadows(garden);
     friends.forEach((c, i) => { c.position.set(0, 0, 6 + i); shade(c, .5); noShadows(c); garden.add(c); });
 
-    hero = loaded() ? girlModel() : girl(); noShadows(hero); garden.add(hero); shade(hero, .6);
+    hero = girl(); noShadows(hero); garden.add(hero); shade(hero, .6);
   }
 
   // the kitten wears what it wears in the shop

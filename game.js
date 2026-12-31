@@ -8,6 +8,7 @@ import { createJourney } from './journey.js';
 import { createShop } from './shop.js';
 import { createWalk } from './walk.js';
 import * as cloud from './cloud.js';
+import { loadModels } from './models.js';
 import { homeMenu, closable } from './menu.js';
 
 const $ = id => document.getElementById(id);
@@ -348,6 +349,7 @@ async function start() {
     // signs are drawn on canvas, so the letters must be loaded first
     await Promise.race([document.fonts.load('800 40px "Baloo 2"', 'ąęółśżźćńŁ'), wait(2500)]);
     lines = await sound.load();
+    await loadModels();                             // without them the earlier toy figures step in
     journey = createJourney({ get S() { return S; }, save, review: () => program.review() });
     program = await createProgram({ $, journey, get S() { return S; }, save, speak, note, buttons, shake, go, reset, layout, square, turn: () => turn, step: () => step,
       world: () => world, lanterns: () => lanterns(), setCurrent: c => current = c });

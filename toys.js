@@ -2,6 +2,7 @@
 import * as THREE from './lib/three.module.js';
 
 const V = THREE.Vector3;
+import { loaded, assemble, girlModel } from './models.js';
 let seed = 5;
 export const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
@@ -63,7 +64,54 @@ function fur(kind, base, mark) {
   });
 }
 
-export function cat({ base, mark, kind = 'plain', belly = '#f6e7cf', size = 1, glasses = false, scarf = null, plump = 1 }) {
+export function cat(look) {
+  return loaded() ? sitting(look) : toyCat(look);
+}
+
+// glasses and the collar are the same on both cats
+function dressUp(head, body, glasses, scarf) {
+  if (glasses) {
+    for (const s of [-1, 1]) mesh(new THREE.TorusGeometry(.13, .016, 8, 32), gloss('#d9a441', { metalness: .8 }), s * .18, .05, .5, head);
+    cyl(.012, .012, .12, gloss('#d9a441', { metalness: .8 }), 0, .08, .505, head, 8).rotation.z = Math.PI / 2;
+  }
+  if (scarf) {
+    mesh(new THREE.TorusGeometry(.23, .065, 12, 32), felt(scarf), 0, .93, .05, body).rotation.x = Math.PI / 2;
+    rbox(.15, .34, .07, felt(scarf), .12, .76, .36, body).rotation.z = .18;
+  }
+}
+
+// the Blender cat, sitting. `head` keeps the size and place of the toy one, for hats and glasses.
+function sitting({ base, mark, kind = 'plain', belly = '#f6e7cf', size = 1, glasses = false, scarf = null }) {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const part = assemble('cat', { base, mark: mark || base, belly, kind });
+  body.add(part.sit, part.pawL, part.pawR, part.curl);
+  const head = new THREE.Group(); head.position.set(0, 1.28, .04); body.add(head);
+  const face = new THREE.Group(); face.scale.setScalar(1.22); face.add(part.head, part.face, part.mouth); head.add(face);
+  part.mouth.scale.y = .01;
+  dressUp(head, body, glasses, scarf);
+  root.scale.setScalar(size);
+  const phase = rnd() * 6, paws = [part.pawL, part.pawR], rest = paws.map(p => p.position.y);
+  Object.assign(root.userData, { head, body, claw: 0 });
+  root.userData.tick = (t, talking) => {
+    // scratching: the front paws reach up and pull down in turn
+    const claw = root.userData.claw;
+    if (claw > 0) root.userData.claw = Math.max(0, claw - .025);
+    const reach = Math.min(1, claw * 2);
+    paws.forEach((p, i) => {
+      p.rotation.x = -reach * (1.5 + Math.sin(t * 16 + i * Math.PI) * .35);
+      p.position.y = rest[i] + reach * .22;
+    });
+    const hop = (t + phase * 2) % 11;
+    body.position.y = hop < .5 && !claw ? Math.sin(hop * Math.PI * 2) * .16 : 0;
+    part.curl.rotation.z = Math.sin(t * 1.6 + phase) * .09;
+    head.rotation.z = Math.sin(t * .7 + phase) * .05;
+    head.position.y = 1.28 + (talking ? Math.abs(Math.sin(t * 9)) * .045 : Math.sin(t * 1.8 + phase) * .008);
+    part.mouth.scale.y = talking ? .25 + Math.abs(Math.sin(t * 13)) * .8 : .01;
+  };
+  return root;
+}
+
+function toyCat({ base, mark, kind = 'plain', belly = '#f6e7cf', size = 1, glasses = false, scarf = null, plump = 1 }) {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const coat = felt('#ffffff', { map: fur(kind, base, mark || base) }), plain = felt(base), pale = felt(belly);
   lathe([[0, 0], [.46, .03], [.55, .26], [.5, .55], [.34, .84], [.2, .98], [0, 1]], coat, 0, .04, 0, body).scale.set(plump, 1, plump);
@@ -88,14 +136,7 @@ export function cat({ base, mark, kind = 'plain', belly = '#f6e7cf', size = 1, g
     const w = cyl(.004, .004, .34, gloss('#fff6e8'), s * .33, -.11 - i * .045, .38, head, 5);
     w.rotation.z = Math.PI / 2 + s * (i - 1) * .14; w.rotation.y = -s * .45; w.castShadow = false;
   }
-  if (glasses) {
-    for (const s of [-1, 1]) mesh(new THREE.TorusGeometry(.13, .016, 8, 32), gloss('#d9a441', { metalness: .8 }), s * .18, .05, .485, head);
-    cyl(.012, .012, .12, gloss('#d9a441', { metalness: .8 }), 0, .08, .49, head, 8).rotation.z = Math.PI / 2;
-  }
-  if (scarf) {
-    mesh(new THREE.TorusGeometry(.26, .08, 12, 32), felt(scarf), 0, .93, .03, body).rotation.x = Math.PI / 2;
-    rbox(.15, .34, .07, felt(scarf), .12, .76, .36, body).rotation.z = .18;
-  }
+  dressUp(head, body, glasses, scarf);
   const tail = [];
   let joint = new THREE.Group(); joint.position.set(.2, .14, -.42 * plump); body.add(joint);
   for (let i = 0; i < 7; i++) {
@@ -130,6 +171,10 @@ export function cat({ base, mark, kind = 'plain', belly = '#f6e7cf', size = 1, g
 }
 
 export function girl() {
+  return loaded() ? girlModel() : toyGirl();
+}
+
+function toyGirl() {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const skin = felt('#f2c29c'), dress = felt('#c8385a'), hair = felt('#8a3f22'), sock = felt('#f6e7cf'), shoe = gloss('#3a2a4a');
   const legs = [-1, 1].map(s => {
