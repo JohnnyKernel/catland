@@ -192,7 +192,7 @@ export function buildLand(garden, moving, addSolid) {
     const blender = createCarousel(g, -FAR - 2, 0, own);
     if (blender) {
       deco.shadow(g, 0, 0, 3.6); solid(0, 0, blender.r);            // one gets on by paying, not by walking in
-      const s = sign(`Karuzela: ${PRICE} monet`, 2.6, .46); s.position.set(0, 1.5, 3.5); s.userData.turn = s.userData.live = true; g.add(s); blender.sign = s;
+      const s = sign(`Karuzela: ${PRICE} moneta`, 2.6, .46); s.position.set(0, 1.5, 3.5); s.userData.turn = s.userData.live = true; g.add(s); blender.sign = s;
     }
     toys.carousel = blender;
     deco.bake(g);

@@ -376,19 +376,11 @@ async function start() {
   world.lights(lanterns()); journey.hud(); go('square'); world.snap();
   addEventListener('resize', layout);
   world.canvas.addEventListener('pointerdown', e => { const it = world.pick(e); if (it) step?.tap?.(it); });
-  $('start').disabled = false; $('start').textContent = 'Zaczynamy';
+  $('start').disabled = false; $('start').textContent = 'Zaczynaj';
   $('start').onclick = async () => {
     sound.unlock(); sound.setMuted(S.muted);
     $('title').hidden = true; $('bar').hidden = false;
-    if (Object.keys(S.done).length) return square();
-    reset(); $('card').hidden = false; $('dock').hidden = false;
-    const story = ['intro1', 'intro2', 'intro3'];
-    const show = i => {
-      speak(story[i]);
-      buttons('actions', [['Dalej', () => i < story.length - 1 ? show(i + 1) : square(), 'lamp']]);
-      layout();
-    };
-    show(0);
+    square();
   };
   const soundLabel = () => { $('sound').textContent = S.muted ? '🔇' : '🔊'; $('sound').setAttribute('aria-label', S.muted ? 'Włącz dźwięk' : 'Wyłącz dźwięk'); };
   soundLabel();

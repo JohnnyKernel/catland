@@ -271,7 +271,7 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
   function ride() {
     const c = land.toys.carousel;
     if (c.riding) return dismount();
-    if (!journey().spend(PRICE)) { sound.fx('no'); $('walkHint').textContent = `Jazda kosztuje ${PRICE} monet. Zdobądź je w lekcji.`; return; }
+    if (!journey().spend(PRICE)) { sound.fx('no'); $('walkHint').textContent = `Jazda kosztuje ${PRICE} monetę. Zdobądź ją w lekcji.`; return; }
     quests.stop(); game = null; clearLetters(); hasGoal = false; speed.set(0, 0, 0); jump = bounce = 0;
     c.mount(hero.position); hero.userData.ride = true; sound.fx('win');
     hud('🎠 Jedziemy!'); $('walkHint').textContent = ''; $('walkPlay').hidden = true;
@@ -346,7 +346,10 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     if (!trail.length || Math.hypot(p.x - trail[0].x, p.z - trail[0].z) > .15) { trail.unshift({ x: p.x, z: p.z }); trail.length = Math.min(trail.length, 80); }
     // places far off are not drawn, and stand still
     for (const zone of land.zones) { const playing = quests.game?.station;      // in a game beyond the bridge the neighbours step aside, out of the camera's way
-      zone.g.visible = Math.hypot(zone.x - p.x, zone.z - p.z) < 34 * Math.max(1, zoom) && !(zone.over && playing?.over && zone.over !== playing.id); if (zone.g.visible) zone.moving.forEach(f => f(t)); }
+      zone.g.visible = Math.hypot(zone.x - p.x, zone.z - p.z) < 34 * Math.max(1, zoom) && !(zone.over && playing?.over && zone.over !== playing.id);
+      if (seat) { const d = Math.hypot(zone.x - ca.x, zone.z - ca.z); if (d > 1 && d < 12) zone.g.visible = false; }   // nothing between the ride and the eye
+      if (zone.g.visible) zone.moving.forEach(f => f(t));
+    }
     quests.update(dt, p); collect(t, p);
     const waitAt = seat && { x: ca.x + ca.r + 1, y: 0, z: ca.z + 1.5 };
     herd.update(dt, t, waitAt || p, seat ? 0 : pace, trail, !!quests.game);
@@ -367,7 +370,7 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
 
     touchLetters(t, dt);
     $('walkRide').hidden = !(seat || byCarousel(p)) || !!quests.game || !!game;
-    $('walkRide').textContent = seat ? `⬇️ Zejdź (${Math.ceil(seat.left)} s)` : `🎠 Jedź: ${PRICE} monet`;
+    $('walkRide').textContent = seat ? `⬇️ Zejdź (${Math.ceil(seat.left)} s)` : `🎠 Jedź: ${PRICE} moneta`;
     $('walkShop').hidden = Math.hypot(p.x - SHOP.x, p.z - SHOP.z) > 2.6;
     $('walkSchool').hidden = Math.hypot(p.x - DOOR.x, p.z - DOOR.z) > 2.2;
     near = land.stations.find(s => Math.hypot(p.x - s.x, p.z - s.z) < 5) ?? null;
@@ -512,7 +515,7 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     garden.visible = true; dressPet(); trail.length = 0;
     $('card').hidden = true; $('dock').hidden = true; $('walkUI').hidden = false;
     $('walkPlay').hidden = false; $('walkPlay').textContent = '🔤 Złap literki'; $('walkShop').hidden = true; $('walkSchool').hidden = true;
-    hud('Spacer po Catlandii'); $('walkHint').textContent = matchMedia('(pointer: coarse)').matches ? 'Lewa gałka: chodzenie. Prawa: obracanie widoku.' : 'Kliknij, gdzie mam iść, albo użyj WASD. Spacja to skok, Q i E obracają.';
+    hud('Spacer po Catlandii'); $('walkHint').textContent = matchMedia('(pointer: coarse)').matches ? 'Prawa gałka: chodzenie. Lewa: obracanie widoku.' : 'Kliknij, gdzie mam iść, albo użyj WASD. Spacja to skok, Q i E obracają.';
     active = true; world.roam(update);
   }
 

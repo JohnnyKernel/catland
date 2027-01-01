@@ -3,7 +3,7 @@ import * as THREE from './lib/three.module.js';
 import * as deco from './decor.js';
 import { has } from './models.js';
 
-export const PRICE = 5;
+export const PRICE = 1;
 const RIDE = 24;                                   // seconds
 const ORBIT = 1.95;                                // how far from the middle the horses are
 
