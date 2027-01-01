@@ -40,20 +40,35 @@ export function match(text, heard) {
 let active = null;
 export function stop() { const r = active; active = null; r?.abort(); }
 
-// resolves with the list of guesses, or with { error } ; null if it was stopped on purpose
-export function listen() {
+// Resolves with the list of guesses, or with { error } ; null if it was stopped on purpose.
+// The browser's own idea of "finished speaking" takes seconds, so the words are checked as they come:
+// all of them heard ends it at once, and a short silence ends it otherwise.
+export function listen(text, partial = () => {}, ready = () => {}) {
   stop();
   return new Promise(done => {
     const r = active = new (Recognition())();
-    let heard = [], error = null;
-    r.lang = 'pl-PL'; r.maxAlternatives = 5; r.interimResults = false; r.continuous = false;
-    r.onresult = e => heard = Array.from(e.results[0], a => a.transcript);
-    r.onerror = e => error = e.error;
-    r.onend = () => {
+    let heard = [], error = null, quiet = 0;
+    const finish = () => {
+      clearTimeout(quiet);
       if (active !== r) return done(null);
       active = null;
       done(heard.length ? heard : { error: error ?? 'no-speech' });
+      r.abort();
     };
+    r.lang = 'pl-PL'; r.maxAlternatives = 5; r.interimResults = true; r.continuous = false;
+    r.onaudiostart = ready;                          // only now is the microphone really open
+    r.onresult = e => {
+      if (active !== r) return;
+      const parts = Array.from(e.results);
+      heard = Array.from({ length: Math.max(...parts.map(p => p.length)) }, (_, k) => parts.map(p => (p[k] ?? p[0]).transcript).join(' '));
+      const now = match(text, heard);
+      partial(now);
+      clearTimeout(quiet);
+      if (now.share === 1) return finish();
+      quiet = setTimeout(finish, now.share >= .75 ? 700 : 1800);
+    };
+    r.onerror = e => error = e.error;
+    r.onend = finish;
     try { r.start(); } catch { active = null; done({ error: 'start' }); }
   });
 }

@@ -4,6 +4,7 @@ import * as THREE from './lib/three.module.js';
 import { felt, gloss, glow, mesh, ball, cyl, rbox, sign, rnd, fish } from './toys.js';
 import * as deco from './decor.js';
 import { has } from './models.js';
+import { createCarousel, PRICE } from './carousel.js';
 
 export const RIM = 30, FAR = 21;
 // the river runs round Catland; over the bridge to the north lies a new island
@@ -157,7 +158,7 @@ export function buildLand(garden, moving, addSolid) {
     const st = { id, name, icon, x, z, over, pads: [], clock: null };
     cyl(4.4, 4.4, .03, felt('#7d6f94'), 0, .012, -.4, g, 40);
     BUILD[id](g, solid, own, st);
-    const title = sign(name, 2.9, .52, colour, '#fff6e0'); title.position.set(0, HIGH[id] ?? 4.9, -3); g.add(title);
+    const title = sign(name, 2.9, .52, colour, '#fff6e0'); title.position.set(0, HIGH[id] ?? 4.9, -3); title.userData.turn = title.userData.live = true; g.add(title);
     for (const [px, pz, tint, tone] of id === 'nuty' ? NOTES : PADS.map(p => [...p, '#f6e7cf'])) {
       const pad = live(g, px, 0, pz), top = felt(tint);
       cyl(.72, .78, .1, top, 0, .06, 0, pad, 24); ring(.74, .06, felt(colour), 0, .12, 0, pad);
@@ -187,19 +188,14 @@ export function buildLand(garden, moving, addSolid) {
     deco.bake(g); toys.trampoline = { x: FAR + 2, z: 0, r: 1.15 };
   }
   {
-    const { g, own, solid } = zone(-FAR - 2, 0), spin = live(g, 0, 0, 0);
-    cyl(2.3, 2.4, .2, felt('#f6e7cf'), 0, .1, 0, spin, 32); cyl(.14, .14, 3, gloss('#f0b429'), 0, 1.6, 0, spin, 12);
-    cone(2.6, 1, felt('#d9373f'), 0, 3.5, 0, spin, 16); ball(.18, gloss('#f0b429'), 0, 4.1, 0, spin);
-    for (let i = 0; i < 6; i++) {
-      const a = i / 6 * 6.283, x = Math.cos(a) * 1.75, z = Math.sin(a) * 1.75;
-      cyl(.04, .04, 2.8, gloss('#f0b429'), x, 1.55, z, spin, 8);
-      const horse = group(spin, x, .9, z); horse.rotation.y = -a;
-      ball(.24, felt(['#5fb4d9', '#ff8fb8', '#8fe0a0'][i % 3]), 0, 0, 0, horse, .8, .9, 1.4); ball(.15, felt('#f6e7cf'), 0, .24, .34, horse);
-      own.push(t => horse.position.y = .9 + Math.sin(t * 3 + i) * .18);
+    const { g, own, solid } = zone(-FAR - 2, 0);
+    const blender = createCarousel(g, -FAR - 2, 0, own);
+    if (blender) {
+      deco.shadow(g, 0, 0, 3.6); solid(0, 0, blender.r);            // one gets on by paying, not by walking in
+      const s = sign(`Karuzela: ${PRICE} monet`, 2.6, .46); s.position.set(0, 1.5, 3.5); s.userData.turn = s.userData.live = true; g.add(s); blender.sign = s;
     }
-    own.push(t => spin.rotation.y = -t * .5);
-    deco.bake(g); solid(0, 0, .3);
-    toys.carousel = { x: -FAR - 2, z: 0, r: 2.3 };
+    toys.carousel = blender;
+    deco.bake(g);
   }
   {
     const { g, own } = zone(0, FAR + 2), up = live(g, 0, 3.6, 0);

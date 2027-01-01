@@ -26,18 +26,21 @@ export async function createReading(ui) {
         ui.S.micOk = true; ui.save();
         return ui.note('Dla rodzica: przeglądarka może wysłać nagranie głosu do Google lub Apple. Jeśli się zgadzacie, dotknij 🎤 jeszcze raz.');
       }
-      sound.hush(); ui.note('Słucham… czytaj na głos.'); b.classList.add('on');
-      const turn = ui.turn(), heard = await mic.listen();
+      sound.hush(); ui.note('Chwileczkę…'); b.classList.add('on');
+      const turn = ui.turn(), here = () => turn === ui.turn() && b.isConnected;
+      // the words light up while she is still reading
+      const paint = (r, missed) => ui.$('show').replaceChildren(...r.words.flatMap((w, i) => {
+        const span = document.createElement('span');
+        span.textContent = w; span.className = r.hits[i] ? 'done' : missed;
+        return [span, ' '];
+      }));
+      const heard = await mic.listen(text, r => here() && paint(r, ''), () => here() && ui.note('Słucham… czytaj na głos.'));
       b.classList.remove('on');
       if (turn !== ui.turn() || !b.isConnected) return;
       if (!heard) return ui.note('');
       if (heard.error) return ui.note(HELP[heard.error] ?? 'Nic nie usłyszałam. Spróbuj jeszcze raz.');
       const r = mic.match(text, heard);
-      ui.$('show').replaceChildren(...r.words.flatMap((w, i) => {
-        const span = document.createElement('span');
-        span.textContent = w; span.className = r.hits[i] ? 'done' : 'unheard';
-        return [span, ' '];
-      }));
+      paint(r, 'unheard');
       if (r.share >= .75) {
         sound.fx('win'); ui.note('Pięknie przeczytane!', 'good');
         if (b.isConnected) { b.remove(); ui.journey.right(10); passed(); }

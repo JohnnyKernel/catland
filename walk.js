@@ -6,6 +6,7 @@ import { friend, walkingPet } from './walkcat.js';
 import { loadModels, has } from './models.js';
 import * as deco from './decor.js';
 import { buildLand } from './land.js';
+import { PRICE } from './carousel.js';
 import { createRiver, keep, way, shore, height, STREAK } from './river.js';
 import { createQuests } from './quest.js';
 import { createHerd } from './catmind.js';
@@ -28,7 +29,7 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
   const fingers = new Map();                       // on the picture: two of them pinch
   let zoom = 1, spread = 0;
   const zoomTo = z => zoom = THREE.MathUtils.clamp(z, .75, 1.7);
-  let river, open = false, told = false, herd, land, marker, quests, near = null, found = 0, held = null, best = 0, stuck = 0;
+  let yaw = 0, tilt = .64, spinStick = { x: 0, y: 0 }, turning = [], river, open = false, told = false, herd, land, marker, quests, near = null, found = 0, held = null, best = 0, stuck = 0;
 
   function build() {
     garden = new THREE.Group(); garden.position.x = HOME; world.scene.add(garden); moving = [];
@@ -114,8 +115,10 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     deco.bake(garden);
     land = buildLand(garden, moving, (x, z, r) => solid.push([x, z, r]));
     const turf = grass.clone(); turf.repeat.set(30, 30);
-    river = createRiver(garden, moving, turf, sign);
+    river = createRiver(garden, moving, turf, sign, push);
+    for (const x of [-1.55, 1.55]) solid.push([x, -29.3, .34], [x, -36.6, .3]);      // gate posts and bridge pillars
     scatter();
+    garden.traverse(o => { if (o.userData.turn) turning.push(o); });     // floating signs face whoever looks
     marker = mesh(new THREE.TorusGeometry(.34, .06, 8, 32), glow('#ffd45e', 1.2), 0, .08, 0, garden); marker.rotation.x = Math.PI / 2; marker.visible = false;
 
     // balls of yarn to kick about
@@ -176,6 +179,7 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
 
   // one tap on the map and she is there
   function travel(x, z) {
+    dismount(false);
     const to = { x, z }; keep(to, open); x = to.x; z = to.z;
     quests.stop(); game = null; clearLetters(); $('walkMap').hidden = true; hasGoal = false; speed.set(0, 0, 0);
     hero.position.set(x, 0, z); trail.length = 0; jump = .001; sound.fx('jump');
@@ -185,7 +189,7 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     hud('Spacer po Catlandii'); $('walkHint').textContent = ''; $('walkPlay').hidden = false;
   }
   function fillMap() {
-    const spots = [['⛲ Plac przy szkole', 0, 4], ...land.stations.map(s => s.over && !open ? [`🔒 ${s.name}`, 0, -26.5] : [`${s.icon} ${s.name}`, s.x, s.z + 4]), ['🌉 Most', 0, -26.5], ['🎠 Karuzela', -23, 3.5], ['🤸 Trampolina', 23, 3]];
+    const spots = [['⛲ Plac przy szkole', 0, 4], ...land.stations.map(s => s.over && !open ? [`🔒 ${s.name}`, 0, -26.5] : [`${s.icon} ${s.name}`, s.x, s.z + 4]), ['🌉 Most', 0, -26.5], ['🎠 Karuzela', -23.4, 4.4], ['🤸 Trampolina', 23, 3]];
     $('walkMap').textContent = '';
     for (const [name, x, z] of spots) {
       const b = document.createElement('button'); b.textContent = name; b.onclick = () => travel(x, z); $('walkMap').appendChild(b);
@@ -221,7 +225,7 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
   }
 
   function play() {
-    quests.stop(); if (Math.hypot(hero.position.x, hero.position.z) > 11) travel(0, 4);
+    dismount(); quests.stop(); if (Math.hypot(hero.position.x, hero.position.z) > 11) travel(0, 4);
     game = { words: mix(WORDS).slice(0, 3), n: 0, got: 0 };
     $('walkPlay').hidden = true; deal();
   }
@@ -262,8 +266,28 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     }
   }
 
+  // ---------- the carousel ----------
+  const byCarousel = p => { const c = land.toys.carousel; return c && Math.hypot(p.x - c.x, p.z - c.z) < c.r + 1.8; };
+  function ride() {
+    const c = land.toys.carousel;
+    if (c.riding) return dismount();
+    if (!journey().spend(PRICE)) { sound.fx('no'); $('walkHint').textContent = `Jazda kosztuje ${PRICE} monet. Zdobądź je w lekcji.`; return; }
+    quests.stop(); game = null; clearLetters(); hasGoal = false; speed.set(0, 0, 0); jump = bounce = 0;
+    c.mount(hero.position); hero.userData.ride = true; sound.fx('win');
+    hud('🎠 Jedziemy!'); $('walkHint').textContent = ''; $('walkPlay').hidden = true;
+  }
+  // down again, in front of the carousel
+  function dismount(step = true) {
+    const c = land.toys.carousel;
+    if (!c?.riding) return;
+    c.leave(); hero.userData.ride = false;
+    if (step) { hero.position.set(c.x - .4, 0, c.z + c.r + .8); hero.rotation.y = 0; trail.length = 0; }
+    hud('Spacer po Catlandii'); $('walkPlay').hidden = false;
+  }
+
   // ---------- moving ----------
   function push(p, radius) {
+    if (!open && Math.abs(p.x) < 1.9 && p.z < -29.3 + radius + .15) p.z = -29.3 + radius + .15;   // the shut gate
     for (const [x, z, r] of solid) {
       const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), min = r + radius;
       if (d < min && d > .001) { p.x = x + dx / d * min; p.z = z + dz / d * min; }
@@ -291,6 +315,8 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
       const side = -dz * x + dx * z >= 0 ? 1 : -1;
       x += -dz / d * side * 1.6; z += dx / d * side * 1.6;
     }
+    // stick and keys push the way the picture is turned; a tapped spot is a place, and stays
+    if (!hasGoal) [x, z] = [x * Math.cos(yaw) + z * Math.sin(yaw), -x * Math.sin(yaw) + z * Math.cos(yaw)];
     const len = Math.hypot(x, z); if (len > 1) { x /= len; z /= len; }
     if (frozen > 0) { frozen -= dt; x = z = 0; }
     speed.x += (x * 4.8 - speed.x) * Math.min(1, dt * 10); speed.z += (z * 4.8 - speed.z) * Math.min(1, dt * 10);
@@ -307,11 +333,13 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     // the trampoline throws her up, the carousel carries her round
     const { trampoline: tr, carousel: ca } = land.toys;
     if (!jump && Math.hypot(p.x - tr.x, p.z - tr.z) < tr.r) { jump = .001; bounce = 2.6; sound.fx('jump'); }
-    const cx = p.x - ca.x, cz = p.z - ca.z, round = Math.hypot(cx, cz) < ca.r;
-    if (round && !hasGoal && !x && !z) { const a = .5 * dt, co = Math.cos(a), si = Math.sin(a); p.x = ca.x + cx * co - cz * si; p.z = ca.z + cx * si + cz * co; }
     if (jump > 0) { jump += dt / (bounce ? 1.1 : .65); if (jump >= 1) jump = bounce = 0; }
-    p.y = height(p) + Math.sin(jump * Math.PI) * (bounce || 1.1) + (round ? .2 : Math.hypot(p.x - tr.x, p.z - tr.z) < tr.r ? .45 : 0);
-    hero.userData.walk = jump ? 0 : pace;
+    p.y = height(p) + Math.sin(jump * Math.PI) * (bounce || 1.1) + (Math.hypot(p.x - tr.x, p.z - tr.z) < tr.r ? .45 : 0);
+    const seat = ca?.riding ? ca.seat() : null;
+    if (seat) {
+      p.set(seat.x, seat.y, seat.z); hero.rotation.y = seat.facing; speed.set(0, 0, 0); hasGoal = false;
+    } else if (ca?.riding) { dismount(); sound.fx('win'); $('walkHint').textContent = 'Koniec jazdy. Jeszcze raz?'; }
+    hero.userData.walk = jump || seat ? 0 : pace;
     hero.userData.tick(t, false);
 
     // the cats keep her company, each in its own way, along the path she took
@@ -320,7 +348,8 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     for (const zone of land.zones) { const playing = quests.game?.station;      // in a game beyond the bridge the neighbours step aside, out of the camera's way
       zone.g.visible = Math.hypot(zone.x - p.x, zone.z - p.z) < 34 * Math.max(1, zoom) && !(zone.over && playing?.over && zone.over !== playing.id); if (zone.g.visible) zone.moving.forEach(f => f(t)); }
     quests.update(dt, p); collect(t, p);
-    herd.update(dt, t, p, pace, trail, !!quests.game);
+    const waitAt = seat && { x: ca.x + ca.r + 1, y: 0, z: ca.z + 1.5 };
+    herd.update(dt, t, waitAt || p, seat ? 0 : pace, trail, !!quests.game);
     for (const c of [pet, ...friends]) c.position.y = height(c.position);
     knock(p);
 
@@ -337,6 +366,8 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     }
 
     touchLetters(t, dt);
+    $('walkRide').hidden = !(seat || byCarousel(p)) || !!quests.game || !!game;
+    $('walkRide').textContent = seat ? `⬇️ Zejdź (${Math.ceil(seat.left)} s)` : `🎠 Jedź: ${PRICE} monet`;
     $('walkShop').hidden = Math.hypot(p.x - SHOP.x, p.z - SHOP.z) > 2.6;
     $('walkSchool').hidden = Math.hypot(p.x - DOOR.x, p.z - DOOR.z) > 2.2;
     near = land.stations.find(s => Math.hypot(p.x - s.x, p.z - s.z) < 5) ?? null;
@@ -346,9 +377,20 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     // the camera follows from behind, further off on a narrow screen
     const cam = world.camera, far2 = THREE.MathUtils.clamp(2.4 / (Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.aspect), 7.5, 11);
     // during a game the view steps back and rests on the place, so that the answers stay in sight
-    const st = quests.game?.station, cx2 = st ? st.x : p.x, cz2 = st ? st.z : p.z, back = (st ? far2 * 1.27 : far2) * zoom;
-    look.set(HOME + cx2, .8, cz2);
-    camGoal.set(HOME + cx2, .8 + back * .6, cz2 + back * .8);
+    const st = quests.game?.station, cx2 = st ? st.x : p.x, cz2 = st ? st.z : p.z, back = (st ? far2 * 1.27 : seat ? far2 * .62 : far2) * zoom;
+    // the right stick walks the camera round her; a game is looked at from the front
+    if (quests.game) yaw += Math.atan2(Math.sin(-yaw), Math.cos(-yaw)) * Math.min(1, dt * 3);
+    else {
+      yaw -= (spinStick.x + (keys.has('e') ? 1 : 0) - (keys.has('q') ? 1 : 0)) * dt * 2.2;
+      tilt = THREE.MathUtils.clamp(tilt + spinStick.y * dt * .9, .32, 1.15);
+    }
+    // on the carousel the view rides along, outside her and under the roof; the world goes round
+    const view = seat ? Math.atan2(p.x - ca.x, p.z - ca.z) + .35 + yaw : yaw, high = seat ? p.y + .7 : .8;
+    const el = quests.game ? .64 : seat ? tilt * .45 : tilt, level = back * Math.cos(el);
+    for (const o of turning) o.rotation.y = view;
+    if (ca?.sign) ca.sign.visible = !seat;
+    look.set(HOME + cx2, high, cz2);
+    camGoal.set(HOME + cx2 + Math.sin(view) * level, high + back * Math.sin(el), cz2 + Math.cos(view) * level);
     return { look, position: camGoal, far: back };
   }
 
@@ -408,13 +450,29 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
   pad.addEventListener('pointerdown', e => { e.preventDefault(); finger = e.pointerId; try { pad.setPointerCapture(finger); } catch {} steer(e); });
   pad.addEventListener('pointermove', e => { if (e.pointerId === finger) steer(e); });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(type, release);
-  const leap = () => { if (active && !jump && frozen <= 0) { jump = .001; sound.fx('jump'); } };
+  // the second stick, on the right: sideways turns the view, up and down tips it
+  const dial = $('turn'), dialKnob = dial.firstElementChild;
+  let thumb = null;
+  const swing = e => {
+    const r = dial.getBoundingClientRect(), half = r.width / 2;
+    let x = (e.clientX - r.left - half) / (half * .7), y = (e.clientY - r.top - half) / (half * .7);
+    const len = Math.hypot(x, y); if (len > 1) { x /= len; y /= len; }
+    spinStick = { x: Math.abs(x) < .18 ? 0 : x, y: Math.abs(y) < .35 ? 0 : y };
+    dialKnob.style.transform = `translate(${x * half * .55}px,${y * half * .55}px)`;
+  };
+  const drop = () => { thumb = null; spinStick = { x: 0, y: 0 }; dialKnob.style.transform = ''; };
+  dial.addEventListener('pointerdown', e => { e.preventDefault(); thumb = e.pointerId; try { dial.setPointerCapture(thumb); } catch {} swing(e); });
+  dial.addEventListener('pointermove', e => { if (e.pointerId === thumb) swing(e); });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) dial.addEventListener(type, drop);
+  addEventListener('blur', drop);
+  $('walkRide').onclick = ride;
+  const leap = () => { if (active && !jump && frozen <= 0 && !land.toys.carousel?.riding) { jump = .001; sound.fx('jump'); } };
   $('jump').addEventListener('pointerdown', e => { e.preventDefault(); leap(); });
   addEventListener('keydown', e => {
     if (!active || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input,textarea')) return;
     const k = e.key.toLowerCase();
     if (k === ' ') { e.preventDefault(); return leap(); }
-    if (/^(w|a|s|d|arrow(up|down|left|right))$/.test(k)) { e.preventDefault(); keys.add(k); }
+    if (/^(w|a|s|d|q|e|arrow(up|down|left|right))$/.test(k)) { e.preventDefault(); keys.add(k); }
   });
   addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
   addEventListener('blur', () => { keys.clear(); release(); });
@@ -422,7 +480,7 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
   quests = createQuests({ $, journey, hud, freeze: s => { frozen = s; hasGoal = false; }, leap: () => jump ||= .001, done: () => $('walkPlay').hidden = false });
   $('walkGame').onclick = () => {
     const s = near; if (!s) return;
-    game = null; clearLetters(); $('walkPlay').hidden = true; hasGoal = false;
+    dismount(); game = null; clearLetters(); $('walkPlay').hidden = true; hasGoal = false;
     hero.position.set(s.x, 0, s.z + 3.4); trail.length = 0;
     quests.begin(s);
   };
@@ -448,19 +506,19 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     }
     reset(); setCurrent(null); sound.hush();
     if (!garden) { build(); hero.position.set(0, 0, 4); }
-    $('walkGame').hidden = true; $('walkMap').hidden = true; $('walkSay').hidden = true;
+    $('walkGame').hidden = true; $('walkRide').hidden = true; $('walkMap').hidden = true; $('walkSay').hidden = true;
     open = journey().state().best >= STREAK; river.open(open); told = false;
     if (!open) keep(hero.position, false);
     garden.visible = true; dressPet(); trail.length = 0;
     $('card').hidden = true; $('dock').hidden = true; $('walkUI').hidden = false;
     $('walkPlay').hidden = false; $('walkPlay').textContent = '🔤 Złap literki'; $('walkShop').hidden = true; $('walkSchool').hidden = true;
-    hud('Spacer po Catlandii'); $('walkHint').textContent = matchMedia('(pointer: coarse)').matches ? 'Dotknij, gdzie mam iść, albo użyj gałki. Dwoma palcami oddalisz widok.' : 'Kliknij, gdzie mam iść, albo użyj WASD. Spacja to skok.';
+    hud('Spacer po Catlandii'); $('walkHint').textContent = matchMedia('(pointer: coarse)').matches ? 'Lewa gałka: chodzenie. Prawa: obracanie widoku.' : 'Kliknij, gdzie mam iść, albo użyj WASD. Spacja to skok, Q i E obracają.';
     active = true; world.roam(update);
   }
 
   function stop() {
     if (!active) return;
-    active = false; game = null; clearLetters(); quests.stop(); held = null; fingers.clear(); keys.clear(); release(); hasGoal = false; frozen = 0; jump = 0; speed.set(0, 0, 0);
+    dismount(); drop(); yaw = 0; active = false; game = null; clearLetters(); quests.stop(); held = null; fingers.clear(); keys.clear(); release(); hasGoal = false; frozen = 0; jump = 0; speed.set(0, 0, 0);
     garden.visible = false; $('walkUI').hidden = true;
     world.roam(null);
   }

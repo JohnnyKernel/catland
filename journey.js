@@ -56,6 +56,13 @@ export function createJourney(ctx) {
     j.play.n++; j.coins += coins; ctx.save(); hud(); return true;
   }
 
+  // paying for something out in Catland; false when there is not enough
+  function spend(coins) {
+    const j = J();
+    if (j.coins < coins) return false;
+    j.coins -= coins; ctx.save(); hud(); return true;
+  }
+
   // a chest for a task done; no more than ten a day, so that one easy lesson cannot be milked
   function chest(flawless, next = () => {}) {
     const j = J(), today = day();
@@ -175,5 +182,5 @@ export function createJourney(ctx) {
   $('jReview').onclick = () => { $('journey').hidden = true; ctx.review(); };
   $('hud').onclick = panel;
 
-  return { care: looked, chest, right, wrong, begin, finish, progress, hud, panel, stars, playPrize, state: J, add: xp => { add(xp); update(); } };
+  return { care: looked, spend, chest, right, wrong, begin, finish, progress, hud, panel, stars, playPrize, state: J, add: xp => { add(xp); update(); } };
 }

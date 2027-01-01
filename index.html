@@ -127,9 +127,11 @@ button{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webk
 #walkRow{position:absolute;left:8px;right:8px;bottom:calc(150px + env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 #walkRow button{pointer-events:auto}#walkRow button[hidden]{display:none}
 #stick{position:absolute;pointer-events:auto;touch-action:none;left:calc(16px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:rgba(20,14,50,.45);border:3px solid rgba(255,255,255,.4);display:flex;align-items:center;justify-content:center}
-#stick i{width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fffaf0,#d9c4a0);box-shadow:0 4px 8px rgba(0,0,0,.4);pointer-events:none}
-#jump{position:absolute;pointer-events:auto;touch-action:none;right:calc(22px + env(safe-area-inset-right));bottom:calc(34px + env(safe-area-inset-bottom));width:86px;height:86px;border-radius:50%;padding:0;font-size:2.2rem;background:linear-gradient(#ffd678,#f3a51f);color:#2d1800;box-shadow:0 6px 0 #8f560a}
-@media(pointer:fine){#stick,#jump{display:none}#walkRow{bottom:16px}}
+#turn{position:absolute;pointer-events:auto;touch-action:none;right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:rgba(20,14,50,.45);border:3px solid rgba(255,255,255,.4);display:flex;align-items:center;justify-content:center}
+#stick i,#turn i{font:800 1.6rem system-ui;font-style:normal;color:#5a4a2a;display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fffaf0,#d9c4a0);box-shadow:0 4px 8px rgba(0,0,0,.4);pointer-events:none}
+#jump{position:absolute;pointer-events:auto;touch-action:none;left:50%;translate:-50% 0;bottom:calc(30px + env(safe-area-inset-bottom));width:74px;height:74px;min-height:0;border-radius:50%;padding:0;font-size:2.2rem;background:linear-gradient(#ffd678,#f3a51f);color:#2d1800;box-shadow:0 6px 0 #8f560a}
+@media(max-width:350px){#stick,#turn{width:106px;height:106px}#jump{width:62px;height:62px}}
+@media(pointer:fine){#stick,#jump,#turn{display:none}#walkRow{bottom:16px}}
 /* home menu: wooden blocks and felt patches */
 #choices.home{display:flex;flex-direction:column;flex-wrap:nowrap;gap:10px;width:100%}
 .home button{font-family:"Baloo 2",system-ui,sans-serif;border:0;min-width:0}
@@ -190,9 +192,10 @@ button{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webk
 <div id="walkUI" hidden>
   <div id="walkCard" class="panel"><div id="walkText"></div><div id="walkHint"></div><div id="walkClock"></div><button id="walkSay" class="quiet" aria-label="Przeczytaj pytanie" hidden>🔊</button></div>
   <div id="walkMap" class="panel" hidden></div>
-  <div id="walkRow"><button id="walkGame" class="lamp" hidden></button><button id="walkPlay" class="lamp"></button><button id="walkShop" class="lamp">🐱 Wejdź do sklepu</button><button id="walkSchool" class="lamp">🏫 Wejdź do szkoły</button><button id="walkMapBtn" class="quiet">🗺️ Mapa</button><button id="walkExit" class="quiet">Wróć</button></div>
+  <div id="walkRow"><button id="walkGame" class="lamp" hidden></button><button id="walkPlay" class="lamp"></button><button id="walkShop" class="lamp">🐱 Wejdź do sklepu</button><button id="walkSchool" class="lamp">🏫 Wejdź do szkoły</button><button id="walkRide" class="lamp" hidden></button><button id="walkMapBtn" class="quiet">🗺️ Mapa</button><button id="walkExit" class="quiet">Wróć</button></div>
   <div id="stick" role="application" aria-label="Gałka do chodzenia"><i></i></div>
   <button id="jump" aria-label="Skok">⤒</button>
+  <div id="turn" role="application" aria-label="Gałka do obracania widoku"><i>⟳</i></div>
 </div>
 <div id="toast" role="status"></div>
 <div id="win" hidden><div class="panel"><h2 id="winTitle"></h2><div id="winStats"></div><p id="winNote"></p><button id="winNext" class="lamp big">Dalej</button></div></div>

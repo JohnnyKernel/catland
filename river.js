@@ -51,7 +51,7 @@ function ripplesTexture() {
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(7, 7); return t;
 }
 
-export function createRiver(garden, moving, grass, sign) {
+export function createRiver(garden, moving, grass, sign, push) {
   // the water flows round: two thin layers sliding past each other make it glitter
   const layer = (y, opacity, speed) => {
     const m = mesh(new THREE.RingGeometry(RIVER[0] - .3, RIVER[1] + .3, 160), new THREE.MeshStandardMaterial({ map: ripplesTexture(), roughness: .18, metalness: .1, transparent: opacity < 1, opacity, depthWrite: opacity === 1 }), 0, y, 0, garden);
@@ -82,18 +82,37 @@ export function createRiver(garden, moving, grass, sign) {
     deco.place(garden, 'gateposts', 0, 0, -29.3);
     doors = deco.place(garden, 'gatedoors', 0, 0, -29.3);
   }
-  const board = sign('Nowa kraina', 2.2, .46, '#6f5fc0', '#fff6e0'); board.position.set(0, 3.5, -29.2); garden.add(board);
-  const lock = sign(`🔒 ${STREAK} dni z rzędu`, 2.3, .46); lock.position.set(0, 2.35, -28.9); garden.add(lock);
+  const board = sign('Nowa kraina', 2.2, .46, '#6f5fc0', '#fff6e0'); board.position.set(0, 3.5, -29.2); board.userData.turn = true; garden.add(board);
+  const lock = sign(`🔒 ${STREAK} dni z rzędu`, 2.3, .46); lock.position.set(0, 2.35, -28.9); lock.userData.turn = true; garden.add(lock);
 
-  // two who live by the water and drink from it all day
-  const regulars = [[{ base: '#9a8f9f', mark: '#5b5363', kind: 'stripes', scarf: '#5fb4d9' }, 4.47], [{ base: '#f6efe4', mark: '#b98a50', kind: 'patches', scarf: '#8fe0a0' }, 4.98]].map(([coat, a], i) => {
-    const c = friend(coat); c.position.set(Math.cos(a) * (RIM + .25), 0, Math.sin(a) * (RIM + .25)); c.rotation.y = Math.atan2(c.position.x, c.position.z);
+  // two who live by the water: they stroll along the bank, stop to drink, sit a while and move on
+  const ease = (dt, k) => 1 - Math.exp(-dt * k), pick = (a, b) => a + Math.random() * (b - a);
+  const regulars = [[{ base: '#9a8f9f', mark: '#5b5363', kind: 'stripes', scarf: '#5fb4d9' }, 4.1, 4.55], [{ base: '#f6efe4', mark: '#b98a50', kind: 'patches', scarf: '#8fe0a0' }, 4.88, 5.33]].map(([coat, from, to], i) => {
+    const c = friend(coat), p = c.position;
+    p.set(Math.cos(from + .3) * (RIM - 1), 0, Math.sin(from + .3) * (RIM - 1));
     c.traverse(x => x.castShadow = false); garden.add(c);
-    let drink = 1, sit = 0;
+    let mode = 'sit', next = 'drink', left = 1 + i * 2, spot = null, last = 0, drink = 0, sit = 0, walk = 0, step = 0;
+    const choose = () => {
+      const a = pick(from, to), thirsty = next === 'drink', r = thirsty ? RIM + .2 : pick(RIM - 3.2, RIM - .8);
+      spot = { x: Math.cos(a) * r, z: Math.sin(a) * r }; mode = 'go'; left = 12;
+    };
     moving.push(t => {
-      const thirsty = Math.sin(t * .35 + i * 2.6) > -.35, u = c.userData;
-      drink += ((thirsty ? 1 : 0) - drink) * .05; sit += ((thirsty ? 0 : 1) - sit) * .05;
-      u.drink = drink; u.sit = sit; u.walk = 0; u.look = (1 - drink) * Math.sin(t * .5 + i) * .8; u.tick(t);
+      const dt = Math.min(.05, t - last); last = t; left -= dt;
+      let v = 0, face = c.rotation.y;
+      if (mode === 'go') {
+        const dx = spot.x - p.x, dz = spot.z - p.z, far = Math.hypot(dx, dz);
+        if (far < .35 || left <= 0) { mode = next; left = next === 'drink' ? pick(2.5, 5) : pick(2, 6); }
+        else { face = Math.atan2(dx, dz); v = Math.min(1.3, .35 + far); }
+      } else {
+        if (mode === 'drink') face = Math.atan2(p.x, p.z);                       // towards the river
+        if (left <= 0) { next = mode === 'drink' ? (Math.random() < .5 ? 'sit' : 'look') : Math.random() < .55 ? 'drink' : 'look'; choose(); }
+      }
+      c.rotation.y += Math.atan2(Math.sin(face - c.rotation.y), Math.cos(face - c.rotation.y)) * ease(dt, 5);
+      p.x += Math.sin(c.rotation.y) * v * dt; p.z += Math.cos(c.rotation.y) * v * dt; push(p, .25);
+      walk += ((v > 0 ? 1 : 0) - walk) * ease(dt, 6); step += v * 6.5 * dt;
+      drink += ((mode === 'drink' ? 1 : 0) - drink) * ease(dt, 4); sit += ((mode === 'sit' ? 1 : 0) - sit) * ease(dt, 4);
+      const u = c.userData;
+      u.walk = walk; u.step = step; u.drink = drink; u.sit = sit; u.look = (1 - walk) * Math.sin(t * .5 + i * 3) * .9; u.tick(t);
     });
     return c;
   });

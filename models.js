@@ -104,6 +104,12 @@ export function girlModel() {
     if (talking) { j.head.position.y = 1.45 + Math.abs(Math.sin(t * 8)) * .025; j.armR.rotation.z = .04 + Math.abs(Math.sin(t * 3)) * .5; }
     else if (!walk && mood.level >= 1 && t % 6 < 1.8) j.head.rotation.y = Math.sin(t * 9) * .3;          // shakes her head
     else if (!walk && !mood.level && t % 9 < 1.5) j.armR.rotation.z = Math.sin(t % 9 / 1.5 * Math.PI) * 2.2 + Math.sin(t * 11) * .15;
+    j.legL.rotation.z = j.legR.rotation.z = 0;
+    if (root.userData.ride) {                           // astride a carousel horse, hands on the pole
+      j.legL.rotation.x = j.legR.rotation.x = -1.25; j.legL.rotation.z = -.32; j.legR.rotation.z = .32;
+      j.armL.rotation.x = j.armR.rotation.x = -1.05; j.armL.rotation.z = .22; j.armR.rotation.z = -.22;
+      body.position.y = 0; body.rotation.x = .05; j.head.rotation.y = Math.sin(t * .8) * .35;
+    }
   };
   return root;
 }
