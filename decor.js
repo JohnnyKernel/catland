@@ -134,6 +134,15 @@ export function tufts(parent, n, from, to, a0 = 0, a1 = Math.PI * 2, cx = 0, cz 
   parent.add(grass);
 }
 
+// many of one Blender plant or stone in one call: [x, y, z, size] each
+export function strew(parent, name, at) {
+  if (!has(name)) return;
+  const source = prop(name).children[0], all = new THREE.InstancedMesh(source.geometry, source.material, at.length), m = new THREE.Object3D();
+  at.forEach(([x, y, z, size = 1], i) => { m.position.set(x, y, z); m.rotation.y = rnd() * 6.283; m.scale.setScalar(size); m.updateMatrix(); all.setMatrixAt(i, m.matrix); });
+  all.computeBoundingSphere();
+  parent.add(all);
+}
+
 export function butterflies(parent, n, area, moving) {
   for (let i = 0; i < n; i++) {
     const g = living(group(parent, 0, 0, 0)), colour = felt(['#ff8fb8', '#ffd45e', '#5fd0ff', '#c9a0ff'][i % 4], { side: THREE.DoubleSide });

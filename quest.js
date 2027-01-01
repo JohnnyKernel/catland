@@ -120,5 +120,10 @@ export function createQuests({ $, journey, hud, freeze, leap, done }) {
     game = null; $('walkSay').hidden = true; face();
   }
 
-  return { begin, update, stop, again, get game() { return game; } };
+  async function gate() {
+    await load(); await sound.pack('spacer', 'alicja', [...Object.values(bank).flat(), { id: 'w-most-0', text: '' }]);
+    sound.say('w-most-0');
+  }
+
+  return { begin, update, stop, again, gate, get game() { return game; } };
 }

@@ -30,17 +30,18 @@ function modelled(model, { base, mark, belly = '#f6e7cf', kind = 'plain', scarf,
   const phase = Math.random() * 6;
   root.userData.walk = 0;
   root.userData.tick = t => {
-    const { walk, step = 0, sit = 0, look = 0 } = root.userData;
+    const { walk, step = 0, sit = 0, look = 0, drink = 0 } = root.userData;
+    const lap = drink * Math.abs(Math.sin(t * 7 + phase)) * .035;
     legs.forEach((l, i) => {
       // sitting down, the front legs stay upright and the back ones fold forward
       l.leg.rotation.x = Math.sin(step + l.phase) * .5 * walk + (i < 2 ? .5 : -.8) * sit;
       l.leg.position.y = l.y + Math.max(0, Math.cos(step + l.phase)) * .07 * walk;
     });
-    body.rotation.x = -.5 * sit;
+    body.rotation.x = -.5 * sit + .14 * drink;
     body.position.y = Math.abs(Math.sin(step)) * .025 * walk - .09 * sit;
     body.rotation.z = Math.sin(step) * .03 * walk;
-    head.position.set(0, .88 + Math.sin(step * 2) * .01 * walk + Math.sin(t * 1.8 + phase) * .006, .45);
-    head.rotation.set(.5 * sit, look, Math.sin(t * .7 + phase) * .06 * (1 - walk));
+    head.position.set(0, .88 + Math.sin(step * 2) * .01 * walk + Math.sin(t * 1.8 + phase) * .006 - .42 * drink - lap, .45 + .14 * drink);
+    head.rotation.set(.5 * sit + .6 * drink, look * (1 - drink), Math.sin(t * .7 + phase) * .06 * (1 - walk));
     part.tail.rotation.z = Math.sin(t * (1.6 + walk * 3) + phase) * (.22 + .1 * sit);
     part.tail.rotation.x = -walk * .15 + sit * .2;
   };

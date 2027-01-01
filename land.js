@@ -6,6 +6,8 @@ import * as deco from './decor.js';
 import { has } from './models.js';
 
 export const RIM = 30, FAR = 21;
+// the river runs round Catland; over the bridge to the north lies a new island
+export const RIVER = [30.9, 35.2], ISLE = { x: 0, z: -50, r: 13.8 }, BRIDGE = { w: 1.15, from: -29.2, to: -36.8 };
 const PADS = [[-1.75, 1], [0, 1], [1.75, 1]];
 export const NOTES = [[-1.25, -.1, '#e8646e', 523], [1.25, -.1, '#5fb4d9', 659], [-1.25, 2.3, '#ffd45e', 784], [1.25, 2.3, '#8fe0a0', 1047]];
 
@@ -15,6 +17,12 @@ const PLACES = [
   ['polana', 'Polana zwierząt', '🦉', 202.5, '#5a9e5a'], ['paryz', 'Mały Paryż', '🗼', 247.5, '#4a6fd0'],
   ['port', 'Angielski port', '⛵', 292.5, '#2f9fb0'], ['nuty', 'Grająca polana', '🎵', 337.5, '#c85a9a'],
 ];
+// beyond the bridge: [id, name, icon, x, z, colour]
+const NEW = [
+  ['ciagi', 'Zamek liczb', '🏰', -7, -45, '#4a6fd0'], ['orto', 'Wielka Księga', '📖', 7, -45, '#b0485c'],
+  ['sylaby', 'Domek sylab', '🍄', -6, -56, '#d9534f'], ['kosmos', 'Obserwatorium', '🔭', 6, -56, '#6f5fc0'],
+];
+const HIGH = { mlyn: 5.5, zegar: 6.6, paryz: 5.9, polana: 5.6, kram: 4.2, ciagi: 5.7, orto: 4.2, sylaby: 4.5, kosmos: 5 };
 
 const group = (parent, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
 const live = (parent, x, y, z) => { const g = group(parent, x, y, z); g.userData.live = true; return g; };
@@ -114,6 +122,20 @@ const BUILD = {
     const sail = cone(.6, 1.3, felt('#f6f2ea'), .32, 1.05, 0, boat, 3); sail.scale.z = .12;
     moving.push(t => { boat.position.y = .2 + Math.sin(t * 1.4) * .08; boat.rotation.z = Math.sin(t * 1.1) * .07; });
   },
+  ciagi(g, solid, moving) {
+    stand(g, 'castle', 0, -3.6, 2.6); solid(-1.65, -3.6, .75); solid(0, -3.7, 1); solid(1.65, -3.6, .75);
+  },
+  orto(g, solid) { stand(g, 'bigbook', 0, -3.6, 2.1); solid(-.8, -3.6, 1); solid(.8, -3.6, 1); solid(1.8, -2.9, .4); },
+  sylaby(g, solid, moving) {
+    stand(g, 'mushroom', 0, -3.6, 2.2); solid(0, -3.6, 1.35); solid(-1.6, -3.1, .45); solid(1.65, -3.2, .4);
+    deco.smoke(g, .5, 3.7, -4, moving);
+  },
+  kosmos(g, solid, moving) {
+    stand(g, 'observatory', 0, -3.6, 2.1); solid(0, -3.6, 1.55);
+    const moon = live(g, 0, 3.4, -3.6);
+    ball(.22, glow('#fff0b0', .8), 2.1, 0, 0, moon); ball(.14, gloss('#e8862f'), -2.1, .5, 0, moon); mesh(new THREE.TorusGeometry(.23, .025, 6, 24), glow('#ffd45e', .6), -2.1, .5, 0, moon).rotation.x = 1.2;
+    moving.push(t => moon.rotation.y = t * .5);
+  },
   nuty(g, solid, moving) {
     for (let i = 0; i < 7; i++) rbox(.42, 2.4 - i * .2, .2, gloss(['#e8646e', '#e8862f', '#ffd45e', '#8fe0a0', '#5fb4d9', '#6f7fe0', '#b98ad6'][i]), -1.65 + i * .55, (2.4 - i * .2) / 2 + .3, -3.6, g, .09);
     rbox(4.2, .14, .3, felt('#7a5236'), 0, .25, -3.6, g, .05); solid(-1, -3.6, .8); solid(1, -3.6, .8);
@@ -129,22 +151,27 @@ export function buildLand(garden, moving, addSolid) {
   const zones = [], stations = [];
   const zone = (x, z) => { const g = group(garden, x, 0, z), own = []; zones.push({ g, x, z, moving: own }); return { g, own, solid: (sx, sz, r) => addSolid(x + sx, z + sz, r) }; };
 
-  for (const [id, name, icon, angle, colour] of PLACES) {
-    const a = angle / 180 * Math.PI, x = Math.cos(a) * FAR, z = Math.sin(a) * FAR, { g, own, solid } = zone(x, z);
-    const st = { id, name, icon, x, z, pads: [], clock: null };
+  const all = [...PLACES.map(([id, name, icon, angle, colour]) => ({ id, name, icon, colour, a: angle / 180 * Math.PI })), ...NEW.map(([id, name, icon, x, z, colour]) => ({ id, name, icon, colour, x, z }))];
+  for (const { id, name, icon, colour, a, x = Math.cos(a) * FAR, z = Math.sin(a) * FAR } of all) {
+    const { g, own, solid } = zone(x, z), over = a === undefined;
+    const st = { id, name, icon, x, z, over, pads: [], clock: null };
     cyl(4.4, 4.4, .03, felt('#7d6f94'), 0, .012, -.4, g, 40);
     BUILD[id](g, solid, own, st);
-    const title = sign(name, 2.9, .52, colour, '#fff6e0'); title.position.set(0, { mlyn: 5.5, zegar: 6.6, paryz: 5.9, polana: 5.6, kram: 4.2 }[id] ?? 4.9, -3); g.add(title);
+    const title = sign(name, 2.9, .52, colour, '#fff6e0'); title.position.set(0, HIGH[id] ?? 4.9, -3); g.add(title);
     for (const [px, pz, tint, tone] of id === 'nuty' ? NOTES : PADS.map(p => [...p, '#f6e7cf'])) {
       const pad = live(g, px, 0, pz), top = felt(tint);
       cyl(.72, .78, .1, top, 0, .06, 0, pad, 24); ring(.74, .06, felt(colour), 0, .12, 0, pad);
       st.pads.push({ x: x + px, z: z + pz, group: pad, top, tone, label: null });
     }
     stations.push(st);
+    if (over) zones[zones.length - 1].over = id;
     deco.bake(g);
-    // stepping stones from the old garden
-    for (let r = 12.6; r < FAR - 4.6; r += 1) {
-      const sx = Math.cos(a) * r + (rnd() - .5) * .3, sz = Math.sin(a) * r + (rnd() - .5) * .3;
+    // stepping stones from the old garden, or from the end of the bridge
+    const way = [];
+    if (over) for (let i = 1; i < 12; i++) { const k = i / 12, tx = x, tz = z + 3.2; if (Math.hypot((tx) * k, (tz + 37) * k) < Math.hypot(tx, tz + 37) - 1.5) way.push([tx * k, -37 + (tz + 37) * k]); }
+    else for (let r = 12.6; r < FAR - 4.6; r += 1) way.push([Math.cos(a) * r, Math.sin(a) * r]);
+    for (const [wx, wz] of way) {
+      const sx = wx + (rnd() - .5) * .3, sz = wz + (rnd() - .5) * .3;
       if (has('stone')) deco.place(garden, 'stone', sx, 0, sz, .95 + rnd() * .2, rnd() * 6);
       else cyl(.34, .38, .05, felt('#bcaec6'), sx, .02, sz, garden, 9);
     }
@@ -185,9 +212,16 @@ export function buildLand(garden, moving, addSolid) {
   for (let q = 0; q < 4; q++) {
     const mid = (q + .5) * Math.PI / 2, { g, own } = zone(Math.cos(mid) * 22, Math.sin(mid) * 22), beds = [];
     const local = (r, a) => [Math.cos(a) * r - g.position.x, Math.sin(a) * r - g.position.z];
-    for (let i = 0; i < 16; i++) {
-      const a = q * Math.PI / 2 + (i + .5) / 16 * Math.PI / 2, [x, z] = local(28.4 + rnd() * 1.4, a), s = .9 + rnd() * .7;
+    // a few pines on this side of the river, a wood on the far bank; the bridge stays in the open
+    for (let i = 0; i < 7; i++) {
+      const a = q * Math.PI / 2 + (i + .3 + rnd() * .4) / 7 * Math.PI / 2, [x, z] = local(27.6 + rnd() * 1.2, a), s = .8 + rnd() * .5;
+      if (Math.abs(a - Math.PI * 1.5) < .24) continue;
       pine(g, x, z, s); addSolid(g.position.x + x, g.position.z + z, .45 * s);
+    }
+    for (let i = 0; i < 20; i++) {
+      const a = q * Math.PI / 2 + (i + rnd()) / 20 * Math.PI / 2, [x, z] = local(36.4 + rnd() * 5, a);
+      if (Math.abs(a - Math.PI * 1.5) < .46) continue;
+      pine(g, x, z, 1 + rnd() * .9);
     }
     for (let i = 0; i < 110; i++) {
       const a = q * Math.PI / 2 + rnd() * Math.PI / 2, r = 13 + rnd() * 3.5;
@@ -201,6 +235,22 @@ export function buildLand(garden, moving, addSolid) {
     }
     deco.tufts(g, 450, 12.5, 29.5, q * Math.PI / 2, (q + 1) * Math.PI / 2, g.position.x, g.position.z);
     deco.flowers(g, beds, own); deco.butterflies(g, 3, [0, 0, 5, 5], own); deco.fireflies(g, 30, [0, 0, 7, 7], own);
+    deco.bake(g);
+  }
+
+  // the edge of the new island
+  {
+    const { g, own } = zone(ISLE.x, ISLE.z), beds = [];
+    for (let i = 0; i < 46; i++) {
+      const a = i / 46 * 6.283, r = 14 + rnd() * .6;
+      if (Math.abs(a - Math.PI / 2) < .42) continue;                       // the way from the bridge
+      if (i % 3) pine(g, Math.cos(a) * r, Math.sin(a) * r, .8 + rnd() * .8);
+      else deco.tree(g, Math.cos(a) * r, Math.sin(a) * r, 1 + rnd() * .5, own, '#e58fb0');
+    }
+    for (let i = 0; i < 110; i++) { const a = rnd() * 6.283, r = 10.5 + rnd() * 3; beds.push([Math.cos(a) * r, Math.sin(a) * r]); }
+    deco.flowers(g, beds, own); deco.fireflies(g, 60, [0, 0, 10, 10], own); deco.butterflies(g, 5, [0, 0, 6, 6], own);
+    for (const s of [-1, 1]) { deco.lampPost(g, s * 2, 11.6, own); addSolid(ISLE.x + s * 2, ISLE.z + 11.6, .25); }
+    deco.tufts(g, 500, 0, 14.4);
     deco.bake(g);
   }
 

@@ -4,7 +4,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const ease = (dt, k) => 1 - Math.exp(-dt * k);
 
-export function createHerd(cats, push) {
+export function createHerd(cats, push, way = (p, to) => to, shore = () => null) {
   const minds = cats().map((_, i) => ({
     v: 0, heading: 0, mode: 'sit', until: rand(.5, 2), going: false, wait: rand(.1, .9), moved: 0,
     spot: { x: 0, z: 0 }, side: rand(0, 6), drift: rand(.25, .5), gap: 1.15 + i * .95 + rand(-.2, .3),
@@ -26,7 +26,9 @@ export function createHerd(cats, push) {
   }
 
   // something to do while she stands still
-  function choose(m, hero, calm) {
+  function choose(m, hero, calm, p) {
+    const water = !calm && Math.random() < .45 && shore(hero, p);      // by the river one of them goes to drink
+    if (water) { m.mode = 'drink'; m.until = rand(6, 10); m.spot = water; return; }
     const roll = Math.random(), a = calm ? rand(.5, 2.6) : rand(0, 6.283), r = rand(1.2, calm ? 2.2 : 3.2);
     const spot = { x: hero.x + Math.cos(a) * r, z: hero.z + Math.sin(a) * r };
     if (roll < .42) { m.mode = 'sit'; m.until = rand(3, 8); }
@@ -41,7 +43,7 @@ export function createHerd(cats, push) {
       m.moved = pace > .2 ? m.moved + dt : 0;
       let target = null, top = 0;
       if (m.moved > m.wait) {                              // she is off; after a moment this one notices
-        if (m.mode === 'sit' || m.mode === 'stroll' || m.mode === 'spin') { m.mode = 'follow'; m.whim = rand(3, 9); }
+        if (m.mode === 'sit' || m.mode === 'stroll' || m.mode === 'spin' || m.mode === 'drink') { m.mode = 'follow'; m.whim = rand(3, 9); }
         if ((m.whim -= dt) <= 0) {
           if (m.mode !== 'follow') { m.mode = 'follow'; m.whim = rand(4, 11); }
           else if (Math.random() < .5 && !calm) { m.mode = 'ahead'; m.whim = rand(1.2, 2.6); }
@@ -59,10 +61,16 @@ export function createHerd(cats, push) {
       } else {
         if (m.mode === 'follow' || m.mode === 'ahead' || m.mode === 'look') { m.mode = 'stroll'; m.spot = behind(trail, hero, m.gap, Math.sin(m.side) * .9); m.until = rand(1.5, 3); }
         const away = Math.hypot(hero.x - p.x, hero.z - p.z);
-        if ((m.until -= dt) <= 0) choose(m, hero, calm);
-        if (away > 4 && m.mode !== 'stroll') { m.mode = 'stroll'; m.until = rand(2, 4); const a = rand(0, 6.283); m.spot = { x: hero.x + Math.cos(a) * 1.8, z: hero.z + Math.sin(a) * 1.8 }; }
+        if ((m.until -= dt) <= 0) choose(m, hero, calm, p);
+        if (away > 4 && m.mode !== 'stroll' && (m.mode !== 'drink' || away > 11)) { m.mode = 'stroll'; m.until = rand(2, 4); const a = rand(0, 6.283); m.spot = { x: hero.x + Math.cos(a) * 1.8, z: hero.z + Math.sin(a) * 1.8 }; }
         if (m.mode === 'stroll') { target = m.spot; top = (away > 3.5 ? 4 : 1.6) * m.quick; }      // left far behind, it hurries
+        if (m.mode === 'drink') { target = m.spot; top = 2.4 * m.quick; }
       }
+      // at the water's edge: turn to the river and lap
+      const lapping = m.mode === 'drink' && m.moved <= m.wait && Math.hypot(m.spot.x - p.x, m.spot.z - p.z) < .6;
+      if (lapping) { target = null; m.going = false; m.heading += wrap(Math.atan2(p.x, p.z) - m.heading) * ease(dt, 5); }
+      u.drink = (u.drink ?? 0) + ((lapping ? 1 : 0) - (u.drink ?? 0)) * ease(dt, 4);
+      if (target) target = way(p, target);
 
       let want = 0;
       if (target) {
