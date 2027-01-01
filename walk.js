@@ -5,6 +5,7 @@ import { felt, gloss, glow, mesh, ball, cyl, rbox, girl, sign, paint, rnd } from
 import { friend, walkingPet } from './walkcat.js';
 import { loadModels, has } from './models.js';
 import * as deco from './decor.js';
+import { makePond } from './pond.js';
 import { buildLand } from './land.js';
 import { PRICE } from './carousel.js';
 import { createRiver, keep, way, shore, height, STREAK } from './river.js';
@@ -82,14 +83,7 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
 
     // pond with lilies
     const pond = new THREE.Group(); pond.position.set(6.6, 0, 4); garden.add(pond);
-    cyl(2.1, 2.1, .06, gloss('#3f8fc0', { roughness: .1 }), 0, .02, 0, pond, 48).castShadow = false;
-    for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283; ball(.24, felt('#a99bb5'), Math.cos(a) * 2.15, .06, Math.sin(a) * 2.15, pond, 1, .6, 1); }
-    for (let i = 0; i < 6; i++) {
-      const lily = new THREE.Group(); lily.userData.live = true; pond.add(lily);
-      cyl(.26, .26, .03, felt('#4f9a5a'), 0, .07, 0, lily, 16); if (i % 2) ball(.09, felt('#ff8fb8'), 0, .16, 0, lily);
-      const a = i * 1.1, r = .4 + (i % 3) * .5;
-      moving.push(t => lily.position.set(Math.cos(a + t * .08) * r, Math.sin(t * 1.4 + i) * .012, Math.sin(a + t * .08) * r));
-    }
+    makePond(pond, moving);
     solid.push([6.6, 4, 2.3]);
 
     for (let i = 0; i < 24; i++) {
@@ -97,6 +91,7 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
       if (z < -8 && Math.abs(x) < 4) continue;
       if (Math.abs((a / Math.PI * 180 + 22.5) % 45 - 22.5 - 22.5) < 9 || Math.abs((a / Math.PI * 180) % 45 - 22.5) < 9) continue;   // room for the paths
       if (z > 8 && Math.abs(x) < 6) deco.yarn(garden, x, z, ['#e8646e', '#5fb4d9', '#ffd45e'][i % 3], .3);   // low things in front, so nothing hides Alicja
+      else if (z > 4 && Math.hypot(x - 6.6, z - 4) < 5.5) continue;   // an open view of the pond
       else { deco.tree(garden, x, z, .9 + rnd() * .5, moving); solid.push([x, z, .5]); }
     }
     for (const [x, z] of [[-4, -5], [4, -5]]) { deco.tree(garden, x, z, 1.1, moving, '#e58fb0'); solid.push([x, z, .45]); }
