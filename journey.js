@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id);
 const day = (back = 0) => { const d = new Date(); d.setDate(d.getDate() - back); return new Intl.DateTimeFormat('sv-SE').format(d); };
 const gap = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 864e5);
 const WEEK = ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'so'];
-const FREEZE = 60, PER_STAR = 100;
+const PER_STAR = 100;
 const COIN = '<i class="coin"></i>';
 const QUESTS = [
   ['xp', 'Zdobądź 30 XP', 30],
@@ -29,6 +29,8 @@ export function createJourney(ctx) {
     j.owned ??= {}; j.worn ??= {}; j.events ??= {};
     if (j.event) { j.events[j.event.key] = j.event.xp; delete j.event; }
     if (j.quests?.day !== today) j.quests = { day: today, xp: 0, lessons: 0, combo: 0, paid: {} };
+    // on holiday the streak waits: no day counts as missed, however many there are
+    if (j.vacation && j.last && gap(j.last, today) > 1) j.last = day(1);
     // days without the goal: each one eats a freeze, or the streak is over
     if (j.streak && j.last && gap(j.last, today) > 1) {
       const missed = gap(j.last, today) - 1;
@@ -39,13 +41,13 @@ export function createJourney(ctx) {
 
   function hud() {
     const j = J(), today = j.history[day()] ?? 0;
-    $('hud').innerHTML = `<span class="${j.last === day() ? 'lit' : 'cold'}">🔥 ${j.streak}</span><span>⭐ ${stars()}</span><span>${COIN} ${j.coins}</span>`;
+    $('hud').innerHTML = `<span class="${j.last === day() ? 'lit' : 'cold'}">${j.vacation ? '🏖️' : '🔥'} ${j.streak}</span><span>⭐ ${stars()}</span><span>${COIN} ${j.coins}</span>`;
     $('hud').style.setProperty('--goal', `${Math.min(100, today / j.goal * 100)}%`);
-    $('streakTitle').textContent = j.streak ? `🔥 ${days(j.streak)} z rzędu` : '';
+    $('streakTitle').textContent = j.vacation ? `🏖️ Wakacje. Seria czeka: ${days(j.streak)}` : j.streak ? `🔥 ${days(j.streak)} z rzędu` : '';
   }
 
   // how Alicja and the cats feel today; before this was counted, the days with XP tell
-  const looked = () => care(J().care ?? Object.keys(J().history).sort().pop(), day());
+  const looked = () => care(J().vacation ? day() : J().care ?? Object.keys(J().history).sort().pop(), day());   // nobody grumbles over a holiday
 
   const stars = () => Math.floor((ctx.S.j?.xp ?? 0) / PER_STAR);
   // coins for playing with the cat, only a few times a day
@@ -169,15 +171,20 @@ export function createJourney(ctx) {
     }).join('');
     for (const b of $('jGoals').children) b.className = +b.dataset.goal === j.goal ? 'lamp' : 'quiet';
     $('jQuests').innerHTML = QUESTS.map(([id, name, need]) => `<li class="${j.quests.paid[id] ? 'done' : ''}">${j.quests.paid[id] ? '✔' : '○'} ${name} (${Math.min(need, j.quests[id])}/${need}) +15 ${COIN}</li>`).join('');
-    $('jFreeze').innerHTML = `❄ Zamrożenie serii za ${FREEZE} ${COIN} (masz: ${j.freeze})`;
-    $('jFreeze').disabled = j.coins < FREEZE || j.freeze >= 2;
+    $('jHoliday').textContent = j.vacation ? '▶️ Koniec wakacji' : '🏖️ Wakacje';
+    $('jHoliday').className = j.vacation ? 'lamp' : 'quiet';
+    $('jAway').textContent = j.vacation ? 'Masz wakacje. Seria czeka, aż wrócisz.' : 'Wyjeżdżasz? Włącz wakacje, a seria nie przepadnie.';
     const n = Object.keys(ctx.S.review ?? {}).length;
     $('jReview').textContent = `Powtórka błędów (${n})`; $('jReview').disabled = !n;
     $('journey').hidden = false;
   }
 
   for (const b of $('jGoals').children) b.onclick = () => { J().goal = +b.dataset.goal; ctx.save(); hud(); panel(); };
-  $('jFreeze').onclick = () => { const j = J(); j.coins -= FREEZE; j.freeze++; ctx.save(); hud(); panel(); };
+  $('jHoliday').onclick = () => {
+    const j = J();
+    if (j.vacation) { delete j.vacation; j.care = day(); } else j.vacation = day();      // back home, the cats are glad
+    ctx.save(); J(); hud(); panel();
+  };
   $('jClose').onclick = () => $('journey').hidden = true;
   $('jReview').onclick = () => { $('journey').hidden = true; ctx.review(); };
   $('hud').onclick = panel;
