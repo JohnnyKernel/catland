@@ -31,15 +31,6 @@ export function way(from, to) {
   return Math.abs(from.x) < .8 && Math.abs(from.z - end.z) < 1.2 ? { x: 0, z: over(from) ? -28.4 : -37.6 } : end;
 }
 
-// where a cat may lap from the river, when she stands near it
-export function shore(hero, cat) {
-  const r = Math.hypot(hero.x, hero.z);
-  if (r < 23 || r > RIM + .5) return null;
-  const a = Math.atan2(cat.z, cat.x) + (rnd() - .5) * .16;
-  if (Math.abs(Math.atan2(Math.sin(a - Math.PI * 1.5), Math.cos(a - Math.PI * 1.5))) < .12) return null;
-  return { x: Math.cos(a) * (RIM - .1), z: Math.sin(a) * (RIM - .1) };
-}
-
 function ripplesTexture() {
   const t = paint(512, 512, (g, n) => {
     g.fillStyle = '#2f77a8'; g.fillRect(0, 0, n, n);
@@ -98,6 +89,7 @@ export function createRiver(garden, moving, grass, sign, push) {
     };
     moving.push(t => {
       const dt = Math.min(.05, t - last); last = t; left -= dt;
+      if (c.userData.joined) return;                 // off with Alicja now
       let v = 0, face = c.rotation.y;
       if (mode === 'go') {
         const dx = spot.x - p.x, dz = spot.z - p.z, far = Math.hypot(dx, dz);

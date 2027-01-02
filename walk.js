@@ -1,4 +1,4 @@
-// A garden to walk around as Alicja, with her kitten following, and a game of catching letters.
+// A garden to walk around as Alicja, gathering a train of cats behind her, and a game of catching letters.
 // One tap (or click) on the ground or on a sign sends her there; or the stick, or WASD and arrows.
 import * as THREE from './lib/three.module.js';
 import { felt, gloss, glow, mesh, ball, cyl, rbox, girl, sign, paint, rnd } from './toys.js';
@@ -8,9 +8,9 @@ import * as deco from './decor.js';
 import { makePond } from './pond.js';
 import { buildLand } from './land.js';
 import { PRICE } from './carousel.js';
-import { createRiver, keep, way, shore, height, STREAK } from './river.js';
+import { createRiver, keep, way, height, STREAK } from './river.js';
 import { createQuests } from './quest.js';
-import { createHerd } from './catmind.js';
+import { createTail } from './tail.js';
 import * as sound from './sound.js';
 
 const V = THREE.Vector3;
@@ -21,7 +21,7 @@ const PRIZE = 5, PAID = 5;
 const mix = list => list.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 
 export function createWalk({ $, world, journey, reset, openShop, openSchool, square, setCurrent }) {
-  let garden, moving, hero, pet, outfit, friends, balls, blocks, game = null, active = false;
+  let garden, moving, hero, pet, outfit, strays, balls, blocks, game = null, active = false;
   const trail = [];                                 // where Alicja has been, newest first
   const solid = [];                                // [x, z, radius]
   const speed = new V(), goal = new V();
@@ -30,7 +30,7 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
   const fingers = new Map();                       // on the picture: two of them pinch
   let zoom = 1, spread = 0;
   const zoomTo = z => zoom = THREE.MathUtils.clamp(z, .75, 1.7);
-  let yaw = 0, tilt = .64, spinStick = { x: 0, y: 0 }, turning = [], river, open = false, told = false, herd, land, marker, quests, near = null, found = 0, held = null, best = 0, stuck = 0;
+  let yaw = 0, tilt = .64, spinStick = { x: 0, y: 0 }, turning = [], river, open = false, told = false, tail, land, marker, quests, near = null, found = 0, held = null, best = 0, stuck = 0;
 
   function build() {
     garden = new THREE.Group(); garden.position.x = HOME; world.scene.add(garden); moving = [];
@@ -119,15 +119,36 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     // balls of yarn to kick about
     balls = [['#e8646e', 3, 1.5], ['#5fd0b0', -3.5, -3.5], ['#ffd45e', -1.5, 4.5]].map(([c, x, z]) => ({ obj: deco.yarn(garden, x, z, c, .34), v: new V() }));
 
-    friends = [
-      friend({ base: '#e8862f', mark: '#a8521b', kind: 'stripes', scarf: '#2f8f7a' }),
-      friend({ base: '#f1e2c8', mark: '#d9772c', kind: 'patches', glasses: true, scarf: '#c8385a' }),
-      friend({ base: '#2f2b33', mark: '#2f2b33', belly: '#d8d2da', scarf: '#f0b429' }),
-    ];
+    // the cats she can gather: these wait about the island, and two more live by the river
+    const waiting = [
+      { base: '#e8862f', mark: '#a8521b', kind: 'stripes', scarf: '#2f8f7a' },
+      { base: '#f1e2c8', mark: '#d9772c', kind: 'patches', glasses: true, scarf: '#c8385a' },
+      { base: '#2f2b33', mark: '#2f2b33', belly: '#d8d2da', scarf: '#f0b429' },
+      { base: '#f4f1ee', mark: '#cfc6c0', scarf: '#ff7fb0' },
+      { base: '#8d939c', mark: '#565c66', kind: 'stripes', scarf: '#f0b429' },
+      { base: '#b5713f', mark: '#6e3f22', kind: 'patches', scarf: '#5fd0b0' },
+      { base: '#f2b866', mark: '#d98a2b', kind: 'stripes', scarf: '#8a6fd0' },
+      { base: '#4a3428', mark: '#2c1e17', belly: '#e9d6c2', scarf: '#e8646e' },
+      { base: '#d9c4e0', mark: '#a88ab8', kind: 'patches', scarf: '#ffd45e' },
+      { base: '#f6d9c4', mark: '#c98b6b', scarf: '#5fb4d9' },
+    ].map(coat => {
+      const c = friend(coat);
+      c.scale.setScalar(.9); shade(c, .5); noShadows(c);
+      c.userData.mark = deco.halo('#ff8fc0', 1.5, .55, c, 0, .75, 0);   // a pink glow: come and fetch me
+      garden.add(c); return c;
+    });
     noShadows(garden);
-    friends.forEach((c, i) => { c.position.set(0, 0, 6 + i); shade(c, .5); noShadows(c); garden.add(c); });
+    for (const c of river.regulars) { c.userData.roams = true; shade(c, .5); c.userData.mark = deco.halo('#ff8fc0', 1.5, .55, c, 0, .75, 0); }
+    const placed = [];
+    for (const c of waiting) {
+      let x, z, n = 0;
+      do { const a = rnd() * 6.283, r = 5 + rnd() * 18; x = Math.cos(a) * r; z = Math.sin(a) * r; }
+      while (++n < 300 && (solid.some(([sx, sz, sr]) => Math.hypot(x - sx, z - sz) < sr + .8) || placed.some(([ox, oz]) => Math.hypot(x - ox, z - oz) < 4) || Math.hypot(x, z - 4) < 4));
+      placed.push([x, z]); c.position.set(x, 0, z); c.rotation.y = rnd() * 6;
+    }
+    strays = [...waiting, ...river.regulars];
 
-    herd = createHerd(() => [pet, ...friends], push, way, shore);
+    tail = createTail({ pet: () => pet, strays, push, way, keep: spot => keep(spot, open) });
     hero = girl(); noShadows(hero); garden.add(hero); shade(hero, .6);
   }
 
@@ -172,16 +193,24 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     }
   }
 
+  function gathered() {
+    sound.fx('tap');
+    if (!game && !quests.game) hud(title(), 'good');
+    if (tail.count < tail.total) { $('walkHint').textContent = `Miau! Nowy kot w ogonku: ${tail.count} z ${tail.total}.`; return; }
+    const paid = journey().playPrize(10, 5);
+    sound.fx('win'); jump = .001;
+    $('walkHint').textContent = paid ? '🎉 Wszystkie koty idą za Tobą! +10 monet' : '🎉 Wszystkie koty idą za Tobą!';
+  }
+
   // one tap on the map and she is there
   function travel(x, z) {
     dismount(false);
     const to = { x, z }; keep(to, open); x = to.x; z = to.z;
     quests.stop(); game = null; clearLetters(); $('walkMap').hidden = true; hasGoal = false; speed.set(0, 0, 0);
     hero.position.set(x, 0, z); trail.length = 0; jump = .001; sound.fx('jump');
-    [pet, ...friends].forEach((c, i) => c.position.set(x + (i % 2 ? .7 : -.7), 0, z + .8 + i * .5));
-    herd.settle();
+    tail.settle(trail, hero.position);
     const at = garden.localToWorld(new V(x, 0, z)); world.camera.position.set(at.x, 7, at.z + 9);
-    hud('Spacer po Catlandii'); $('walkHint').textContent = ''; $('walkPlay').hidden = false;
+    hud(title()); $('walkHint').textContent = ''; $('walkPlay').hidden = false;
   }
   function fillMap() {
     const spots = [['⛲ Plac przy szkole', 0, 4], ...land.stations.map(s => s.over && !open ? [`🔒 ${s.name}`, 0, -26.5] : [`${s.icon} ${s.name}`, s.x, s.z + 4]), ['🌉 Most', 0, -26.5], ['🎠 Karuzela', -23.4, 4.4], ['🤸 Trampolina', 23, 3]];
@@ -190,6 +219,8 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
       const b = document.createElement('button'); b.textContent = name; b.onclick = () => travel(x, z); $('walkMap').appendChild(b);
     }
   }
+
+  const title = () => `Spacer po Catlandii · 🐈 ${tail.count}/${tail.total}`;
 
   // ---------- the letter game ----------
   const hud = (html, mood = '') => { $('walkText').innerHTML = html; $('walkText').className = mood; };
@@ -277,7 +308,7 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     if (!c?.riding) return;
     c.leave(); hero.userData.ride = false;
     if (step) { hero.position.set(c.x - .4, 0, c.z + c.r + .8); hero.rotation.y = 0; trail.length = 0; }
-    hud('Spacer po Catlandii'); $('walkPlay').hidden = false;
+    hud(title()); $('walkPlay').hidden = false;
   }
 
   // ---------- moving ----------
@@ -337,8 +368,8 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     hero.userData.walk = jump || seat ? 0 : pace;
     hero.userData.tick(t, false);
 
-    // the cats keep her company, each in its own way, along the path she took
-    if (!trail.length || Math.hypot(p.x - trail[0].x, p.z - trail[0].z) > .15) { trail.unshift({ x: p.x, z: p.z }); trail.length = Math.min(trail.length, 80); }
+    // the cats walk in a train along the path she took
+    if (!trail.length || Math.hypot(p.x - trail[0].x, p.z - trail[0].z) > .15) { trail.unshift({ x: p.x, z: p.z }); trail.length = Math.min(trail.length, 160); }
     // places far off are not drawn, and stand still
     for (const zone of land.zones) { const playing = quests.game?.station;      // in a game beyond the bridge the neighbours step aside, out of the camera's way
       zone.g.visible = Math.hypot(zone.x - p.x, zone.z - p.z) < 34 * Math.max(1, zoom) && !(zone.over && playing?.over && zone.over !== playing.id);
@@ -346,9 +377,10 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
       if (zone.g.visible) zone.moving.forEach(f => f(t));
     }
     quests.update(dt, p); collect(t, p);
-    const waitAt = seat && { x: ca.x + ca.r + 1, y: 0, z: ca.z + 1.5 };
-    herd.update(dt, t, waitAt || p, seat ? 0 : pace, trail, !!quests.game);
-    for (const c of [pet, ...friends]) c.position.y = height(c.position);
+    // while she rides, they wait where they are
+    const come = tail.update(dt, t, seat ? trail[0] ?? p : p, seat ? 0 : pace, trail);
+    for (const c of [...tail.line(), ...strays]) c.position.y = height(c.position);
+    if (come) gathered();
     knock(p);
 
     for (const b of balls) {
@@ -397,7 +429,7 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
   function knock(p) {
     const at = !open && Math.hypot(p.x, p.z + 29.3) < 3.2;
     if (at && !told) { $('walkHint').textContent = gateText(); hud('🔒 Brama do nowej krainy'); quests.gate(); }
-    else if (!at && told && !quests.game && !game) hud('Spacer po Catlandii');
+    else if (!at && told && !quests.game && !game) hud(title());
     told = at;
   }
 
@@ -510,7 +542,8 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     garden.visible = true; dressPet(); trail.length = 0;
     $('card').hidden = true; $('dock').hidden = true; $('walkUI').hidden = false;
     $('walkPlay').hidden = false; $('walkPlay').textContent = '🔤 Złap literki'; $('walkShop').hidden = true; $('walkSchool').hidden = true;
-    hud('Spacer po Catlandii'); $('walkHint').textContent = matchMedia('(pointer: coarse)').matches ? 'Prawa gałka: chodzenie. Lewa: obracanie widoku.' : 'Kliknij, gdzie mam iść, albo użyj WASD. Spacja to skok, Q i E obracają.';
+    hud(title()); $('walkHint').textContent = matchMedia('(pointer: coarse)').matches ? 'Zbieraj koty! Prawa gałka: chodzenie. Lewa: widok.' : 'Zbieraj koty! Kliknij, gdzie mam iść, albo użyj WASD. Q i E obracają.';
+    if (tail.count === tail.total) $('walkHint').textContent = 'Wszystkie koty idą za Tobą!';
     active = true; world.roam(update);
   }
 
