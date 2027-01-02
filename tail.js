@@ -1,6 +1,6 @@
 // The cat train: Alicja's kitten walks behind her, and every cat she walks up to joins the end,
 // like in the snake game. The cats keep to the very path she took.
-const GAP = .85, FIRST = 1.15;
+const GAP = .75, FIRST = 1.15;
 const ease = (dt, k) => 1 - Math.exp(-dt * k);
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -18,8 +18,8 @@ export function createTail({ pet, strays, push, way, keep }) {
       need -= gap; from = point;
     }
     // no path that long yet: they curl up in a ring behind her
-    const a = need / 2.4;
-    return { x: from.x + Math.sin(a) * 2.4, z: from.z - 2.4 + Math.cos(a) * 2.4 };
+    const a = need / 2.6, r = 2.4 + Math.max(0, need - 12) * .14;     // the ring opens out for a long train
+    return { x: from.x + Math.sin(a) * r, z: from.z - 2.4 + Math.cos(a) * r };
   }
 
   function animate(c, i, v, sitting, dt, t) {

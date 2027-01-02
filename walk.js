@@ -131,6 +131,18 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
       { base: '#4a3428', mark: '#2c1e17', belly: '#e9d6c2', scarf: '#e8646e' },
       { base: '#d9c4e0', mark: '#a88ab8', kind: 'patches', scarf: '#ffd45e' },
       { base: '#f6d9c4', mark: '#c98b6b', scarf: '#5fb4d9' },
+      { base: '#c9c4d6', mark: '#8c86a0', kind: 'stripes', scarf: '#c8385a' },
+      { base: '#3a3a46', mark: '#1f1f28', belly: '#f4efe6', scarf: '#5fd0b0' },
+      { base: '#e9a56a', mark: '#b96a33', kind: 'patches', scarf: '#6f5fc0' },
+      { base: '#fbe9cf', mark: '#e0a860', kind: 'stripes', scarf: '#e8646e' },
+      { base: '#6e6a75', mark: '#3f3b47', scarf: '#ffd45e' },
+      { base: '#c7895a', mark: '#7d4f2d', kind: 'stripes', scarf: '#5fb4d9' },
+      { base: '#fdfcfa', mark: '#3a3038', kind: 'patches', scarf: '#b98ad6' },
+      { base: '#a9b4c8', mark: '#6d7890', scarf: '#ff7fb0' },
+      { base: '#7a4a2e', mark: '#4c2c1a', belly: '#efd9c0', scarf: '#8fe0a0' },
+      { base: '#f7c9a0', mark: '#d98a55', scarf: '#2f8f7a' },
+      { base: '#55505c', mark: '#a9a3b0', kind: 'stripes', scarf: '#ff7fb0' },
+      { base: '#efe3f2', mark: '#b79bc4', scarf: '#f0b429' },
     ].map(coat => {
       const c = friend(coat);
       c.scale.setScalar(.9); shade(c, .5); noShadows(c);
@@ -142,8 +154,8 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     const placed = [];
     for (const c of waiting) {
       let x, z, n = 0;
-      do { const a = rnd() * 6.283, r = 5 + rnd() * 18; x = Math.cos(a) * r; z = Math.sin(a) * r; }
-      while (++n < 300 && (solid.some(([sx, sz, sr]) => Math.hypot(x - sx, z - sz) < sr + .8) || placed.some(([ox, oz]) => Math.hypot(x - ox, z - oz) < 4) || Math.hypot(x, z - 4) < 4));
+      do { const a = rnd() * 6.283, r = 5 + rnd() * 21; x = Math.cos(a) * r; z = Math.sin(a) * r; }
+      while (++n < 300 && (solid.some(([sx, sz, sr]) => Math.hypot(x - sx, z - sz) < sr + .8) || placed.some(([ox, oz]) => Math.hypot(x - ox, z - oz) < 3) || Math.hypot(x, z - 4) < 4));
       placed.push([x, z]); c.position.set(x, 0, z); c.rotation.y = rnd() * 6;
     }
     strays = [...waiting, ...river.regulars];
@@ -369,7 +381,7 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     hero.userData.tick(t, false);
 
     // the cats walk in a train along the path she took
-    if (!trail.length || Math.hypot(p.x - trail[0].x, p.z - trail[0].z) > .15) { trail.unshift({ x: p.x, z: p.z }); trail.length = Math.min(trail.length, 160); }
+    if (!trail.length || Math.hypot(p.x - trail[0].x, p.z - trail[0].z) > .15) { trail.unshift({ x: p.x, z: p.z }); trail.length = Math.min(trail.length, 280); }
     // places far off are not drawn, and stand still
     for (const zone of land.zones) { const playing = quests.game?.station;      // in a game beyond the bridge the neighbours step aside, out of the camera's way
       zone.g.visible = Math.hypot(zone.x - p.x, zone.z - p.z) < 34 * Math.max(1, zoom) && !(zone.over && playing?.over && zone.over !== playing.id);
@@ -379,7 +391,10 @@ export function createWalk({ $, world, journey, reset, openShop, openSchool, squ
     quests.update(dt, p); collect(t, p);
     // while she rides, they wait where they are
     const come = tail.update(dt, t, seat ? trail[0] ?? p : p, seat ? 0 : pace, trail);
-    for (const c of [...tail.line(), ...strays]) c.position.y = height(c.position);
+    for (const c of [...tail.line(), ...strays]) {
+      c.position.y = height(c.position);
+      c.visible = Math.hypot(c.position.x - p.x, c.position.z - p.z) < 24 * Math.max(1, zoom);   // far ones are not drawn: there are many of them
+    }
     if (come) gathered();
     knock(p);
 
